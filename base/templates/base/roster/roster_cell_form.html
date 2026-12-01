@@ -82,10 +82,12 @@
             {% endfor %}
         {% endif %}
 
-        <div class="oh-modal__dialog-footer p-0 mt-2 d-flex gap-2 justify-content-between">
-            <span></span>
-            <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow">
+        <div class="oh-modal__dialog-footer p-0 mt-2 d-flex gap-2 justify-content-end">
+            <button type="submit" class="oh-btn oh-btn--light oh-btn--shadow">
                 {% trans "Save" %}
+            </button>
+            <button type="submit" name="publish_now" value="1" class="oh-btn oh-btn--secondary oh-btn--shadow">
+                {% trans "Save & Publish" %}
             </button>
         </div>
     </form>
@@ -96,31 +98,58 @@
     	var isOffCb = document.getElementById("id_is_off");
     	var shiftSelect = document.getElementById("id_shift");
     	var shiftWrapper = shiftSelect && shiftSelect.closest(".oh-input-wrapper");
-    	var publishCb = document.getElementById("id_is_published");
-    	var originalShift = shiftSelect ? shiftSelect.value : null;
+    	var formEl = shiftSelect && shiftSelect.closest("form");
 
-    	function toggleShiftField() {
-    		if (!shiftSelect) return;
-    		if (isOffCb && isOffCb.checked) {
-    			shiftSelect.style.pointerEvents = "none";
-    			shiftSelect.style.backgroundColor = "#f1f1f1";
-    			if (shiftWrapper) shiftWrapper.style.opacity = "0.4";
+    	if (shiftSelect && !shiftSelect.querySelector('option[value="__OFF__"]')) {
+    		var offOption = document.createElement("option");
+    		offOption.value = "__OFF__";
+    		offOption.textContent = "{% trans 'OFF (Day Off)'|escapejs %}";
+    		var firstOption = shiftSelect.querySelector("option");
+    		if (firstOption && firstOption.nextSibling) {
+    			shiftSelect.insertBefore(offOption, firstOption.nextSibling);
     		} else {
-    			shiftSelect.style.pointerEvents = "";
-    			shiftSelect.style.backgroundColor = "";
+    			shiftSelect.appendChild(offOption);
+    		}
+    	}
+
+    	function syncFromOffCheckbox() {
+    		if (!shiftSelect || !isOffCb) return;
+    		if (isOffCb.checked) {
+    			shiftSelect.value = "__OFF__";
+    			if (shiftWrapper) shiftWrapper.style.opacity = "0.75";
+    		} else {
+    			if (shiftSelect.value === "__OFF__") {
+    				shiftSelect.value = "";
+    			}
+    			if (shiftWrapper) shiftWrapper.style.opacity = "";
+    		}
+    	}
+
+    	function syncFromShiftSelect() {
+    		if (!shiftSelect || !isOffCb) return;
+    		if (shiftSelect.value === "__OFF__") {
+    			isOffCb.checked = true;
+    			if (shiftWrapper) shiftWrapper.style.opacity = "0.75";
+    		} else if (shiftSelect.value) {
+    			isOffCb.checked = false;
     			if (shiftWrapper) shiftWrapper.style.opacity = "";
     		}
     	}
 
     	if (isOffCb) {
-    		isOffCb.addEventListener("change", toggleShiftField);
-    		toggleShiftField();
+    		isOffCb.addEventListener("change", syncFromOffCheckbox);
+    		syncFromOffCheckbox();
     	}
 
-    	if (shiftSelect && publishCb) {
-    		$(shiftSelect).on("change", function () {
-    			if (this.value !== originalShift) {
-    				publishCb.checked = false;
+    	if (shiftSelect) {
+    		shiftSelect.addEventListener("change", syncFromShiftSelect);
+    	}
+
+    	if (formEl && shiftSelect) {
+    		formEl.addEventListener("submit", function () {
+    			if (shiftSelect.value === "__OFF__") {
+    				shiftSelect.value = "";
+    				if (isOffCb) isOffCb.checked = true;
     			}
     		});
     	}

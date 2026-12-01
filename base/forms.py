@@ -3827,3 +3827,15 @@ class RosterCellUpdateForm(ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["shift"].required = False
+
+    def clean(self):
+        cleaned_data = super().clean()
+        is_off = cleaned_data.get("is_off")
+        shift = cleaned_data.get("shift")
+        if is_off:
+            cleaned_data["shift"] = None
+        elif not shift:
+            raise forms.ValidationError(
+                _("Please select a shift or enable Day Off.")
+            )
+        return cleaned_data

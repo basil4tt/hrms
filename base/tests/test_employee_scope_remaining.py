@@ -246,7 +246,60 @@ class RosterScopeTests(Base):
         _grant(self.manager_user, "base.change_roster")
         response = self.client.get(reverse("roster-grid"), **HX)
         shown = {row["employee"].pk for row in response.context["rows"]}
-        self.assertEqual(shown, {self.report.pk, self.stranger.pk})
+        self.assertEqual(shown, {self.manager.pk, self.report.pk, self.stranger.pk})
+
+    def test_newly_created_employee_without_roster_or_department_appears_in_grid(self):
+        _grant(self.manager_user, "base.change_roster")
+        new_emp = make_employee(
+            company=self.report.employee_work_info.company_id,
+            email="newstarter@test.horilla",
+            first_name="New",
+            last_name="Starter",
+        )
+        response = self.client.get(reverse("roster-grid"), **HX)
+        shown = {row["employee"].pk for row in response.context["rows"]}
+        self.assertIn(new_emp.pk, shown)
+
+        morning = EmployeeShift.objects.get(employee_shift="Morning")
+        cell_resp = self.client.post(
+            reverse("roster-cell-update"),
+            {
+                "employee": new_emp.pk,
+                "date": str(self.day),
+                "shift": morning.pk,
+                "publish_now": "1",
+            },
+            **HX,
+        )
+        self.assertEqual(cell_resp.status_code, 200)
+        entry = Roster.objects.get(employee=new_emp, date=self.day)
+        self.assertEqual(entry.shift, morning)
+        self.assertTrue(entry.is_published)
+
+    def test_default_shifts_seeded_and_off_toggle_works(self):
+        self.assertEqual(
+            set(
+                EmployeeShift.objects.filter(
+                    employee_shift__in=["Morning", "Evening", "Night", "Regular"]
+                ).values_list("employee_shift", flat=True)
+            ),
+            {"Morning", "Evening", "Night", "Regular"},
+        )
+        resp = self.client.post(
+            reverse("roster-cell-update"),
+            {
+                "employee": self.report.pk,
+                "date": str(self.day),
+                "is_off": "on",
+                "publish_now": "1",
+            },
+            **HX,
+        )
+        self.assertEqual(resp.status_code, 200)
+        entry = Roster.objects.get(employee=self.report, date=self.day)
+        self.assertTrue(entry.is_off)
+        self.assertIsNone(entry.shift)
+        self.assertTrue(entry.is_published)
 
     def test_a_cell_of_a_stranger_cannot_be_edited(self):
         self.assertDenied(self._cell(self.stranger))
@@ -292,3 +345,112 @@ class RosterScopeTests(Base):
             **HX,
         )
         self.assertEqual(Roster.objects.filter(is_published=True).count(), 2)
+
+    def test_export_modal_and_workbook_respect_scope(self):
+        from io import BytesIO
+        import openpyxl
+
+        off_day = self.day + timedelta(days=1)
+        Roster.objects.create(
+            employee=self.report,
+            date=off_day,
+            department=self.department,
+            is_off=True,
+            notes="HD Leave",
+        )
+
+        nav_html = self.client.get(reverse("roster-nav"), **HX).content.decode()
+        self.assertIn("Export Roster", nav_html)
+
+        form_resp = self.client.get(reverse("roster-export-form"), **HX)
+        self.assertEqual(form_resp.status_code, 200)
+
+        mgr_resp = self.client.get(
+            reverse("roster-export"),
+            {"from_date": str(self.day), "to_date": str(off_day)},
+        )
+        self.assertEqual(mgr_resp.status_code, 200)
+        wb_mgr = openpyxl.load_workbook(BytesIO(mgr_resp.content))
+        self.assertEqual(wb_mgr.sheetnames, ["Roster", "Shift Summary"])
+        ws_roster = wb_mgr["Roster"]
+        exported_ids = [
+            ws_roster.cell(r, 2).value for r in range(2, ws_roster.max_row + 1)
+        ]
+        self.assertEqual(exported_ids, [self.report.pk])
+        self.assertEqual(ws_roster.cell(2, 3).value, "Day")
+        self.assertEqual(ws_roster.cell(2, 4).value, "OFF")
+
+        _grant(self.manager_user, "base.change_roster")
+        admin_resp = self.client.get(
+            reverse("roster-export"),
+            {"from_date": str(self.day), "to_date": str(off_day)},
+        )
+        wb_admin = openpyxl.load_workbook(BytesIO(admin_resp.content))
+        ws_admin_roster = wb_admin["Roster"]
+        admin_ids = {
+            ws_admin_roster.cell(r, 2).value
+            for r in range(2, ws_admin_roster.max_row + 1)
+        }
+        self.assertEqual(admin_ids, {self.report.pk, self.stranger.pk})
+        ws_summary = wb_admin["Shift Summary"]
+        summary_headers = [
+            ws_summary.cell(1, c).value for c in range(1, ws_summary.max_column + 1)
+        ]
+        self.assertIn("Day", summary_headers)
+        off_col = summary_headers.index("Off") + 1
+        notes_col = summary_headers.index("Notes / Leave") + 1
+        self.assertIn(self.report.get_full_name(), ws_summary.cell(3, off_col).value)
+        self.assertIn("HD Leave", ws_summary.cell(3, notes_col).value)
+
+    def test_my_roster_and_ess_calendar_display_future_shifts(self):
+        from datetime import time
+        from base.models import EmployeeShiftDay, EmployeeShiftSchedule
+
+        mon, _ = EmployeeShiftDay.objects.get_or_create(
+            day=self.day.strftime("%A").lower()
+        )
+        EmployeeShiftSchedule.objects.create(
+            shift_id=self.shift,
+            day=mon,
+            start_time=time(7, 0),
+            end_time=time(16, 0),
+            minimum_working_hour="08:00",
+        )
+        Roster.objects.filter(employee=self.report, date=self.day).update(
+            is_published=True
+        )
+
+        grid_html = self.client.get(
+            reverse("roster-grid"),
+            {"from_date": str(self.day), "to_date": str(self.day)},
+            **HX,
+        ).content.decode()
+        self.assertIn("7:00 AM - 4:00 PM", grid_html)
+
+        report_user = self.report.employee_user_id
+        report_user.is_new_employee = False
+        report_user.save(update_fields=["is_new_employee"])
+        self.client.force_login(report_user)
+        my_html = self.client.get(
+            reverse("my-roster"),
+            {"from_date": str(self.day), "to_date": str(self.day)},
+        ).content.decode()
+        self.assertIn("7:00 AM - 4:00 PM", my_html)
+
+        cal_resp = self.client.get(
+            "/my-dashboard/api/monthly-summary/",
+            {"month": f"{self.day.year}-{self.day.month:02d}"},
+        )
+        self.assertEqual(cal_resp.status_code, 200)
+        cal_html = cal_resp.content.decode()
+        self.assertIn("Day", cal_html)
+        self.assertIn("7:00 AM - 4:00 PM", cal_html)
+        # Future rostered day must render as scheduled future cell, not out_of_range
+        target_cell = next(
+            c
+            for w in cal_resp.context["months"][0]["weeks"]
+            for c in w
+            if c and c["date"] == self.day
+        )
+        self.assertEqual(target_cell["status"], "future")
+        self.assertEqual(target_cell["shift_label"], "Day")

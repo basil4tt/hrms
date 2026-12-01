@@ -73,7 +73,9 @@ class AttendanceManagerPlannerTests(TestCase):
         _sync_default_hrms_groups()
         company = make_company("Planner Co")
         user = make_user("attmanager")
-        make_employee(company=company, email="attmanager@test.horilla", user=user)
+        planner = make_employee(
+            company=company, email="attmanager@test.horilla", user=user
+        )
         # Group permissions are resolved per company, so the role is granted
         # through a company assignment, not plain group membership.
         CompanyGroupAssignment.objects.create(
@@ -93,4 +95,4 @@ class AttendanceManagerPlannerTests(TestCase):
         self.client.force_login(user)
         response = self.client.get(reverse("roster-grid"), HTTP_HX_REQUEST="true")
         shown = {row["employee"].pk for row in response.context["rows"]}
-        self.assertEqual(shown, {first.pk, second.pk})
+        self.assertEqual(shown, {planner.pk, first.pk, second.pk})

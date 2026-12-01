@@ -1222,7 +1222,9 @@
             var calPrevBtn    = document.getElementById('essCalPrev');
             var calNextBtn    = document.getElementById('essCalNext');
             var curMonth      = today.getFullYear() + '-' + pad2(today.getMonth() + 1);
-            calMonthInput.max   = curMonth;
+            var maxCalDate    = new Date(today.getFullYear(), today.getMonth() + 12, 1);
+            var maxMonth      = maxCalDate.getFullYear() + '-' + pad2(maxCalDate.getMonth() + 1);
+            calMonthInput.max   = maxMonth;
             calMonthInput.value = curMonth;
 
             function shiftCalMonth(delta) {
@@ -1234,13 +1236,14 @@
             calPrevBtn.addEventListener('click', function () { shiftCalMonth(-1); });
             calNextBtn.addEventListener('click', function () { shiftCalMonth(1); });
             calMonthInput.addEventListener('change', function () {
-                if (!calMonthInput.value || calMonthInput.value > curMonth) calMonthInput.value = curMonth;
+                if (!calMonthInput.value) calMonthInput.value = curMonth;
+                if (calMonthInput.value > maxMonth) calMonthInput.value = maxMonth;
                 loadMonthlySummary();
             });
 
             function loadMonthlySummary() {
-                if (calMonthInput.value > curMonth) calMonthInput.value = curMonth;
-                calNextBtn.disabled = calMonthInput.value >= curMonth;
+                if (calMonthInput.value > maxMonth) calMonthInput.value = maxMonth;
+                calNextBtn.disabled = calMonthInput.value >= maxMonth;
                 fetch('{% url "ess-monthly-summary" %}?month=' + encodeURIComponent(calMonthInput.value || curMonth))
                 .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
                 .then(function (html) {
