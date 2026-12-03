@@ -46,6 +46,7 @@ from asset.forms import (
     AssetReportForm,
     AssetRequestForm,
     AssetReturnForm,
+    sync_asset_employee_assignment,
 )
 from asset.models import (
     Asset,
@@ -138,7 +139,12 @@ def asset_creation(request, asset_category_id):
     if request.method == "POST":
         form = AssetForm(request.POST, initial=initial_data)
         if form.is_valid():
-            form.save()
+            asset = form.save()
+            sync_asset_employee_assignment(
+                asset,
+                form.cleaned_data.get("assigned_to_employee"),
+                assigned_by=getattr(request.user, "employee_get", None),
+            )
             messages.success(request, _("Asset created successfully"))
             return redirect("asset-creation", asset_category_id=asset_category_id)
     context = {"asset_creation_form": form}
@@ -227,7 +233,12 @@ def asset_update(request, asset_id):
     if request.method == "POST":
         asset_form = AssetForm(request.POST, instance=instance)
         if asset_form.is_valid():
-            asset_form.save()
+            asset = asset_form.save()
+            sync_asset_employee_assignment(
+                asset,
+                asset_form.cleaned_data.get("assigned_to_employee"),
+                assigned_by=getattr(request.user, "employee_get", None),
+            )
             messages.success(request, _("Asset Updated"))
     context = {
         "instance": instance,

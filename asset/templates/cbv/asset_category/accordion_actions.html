@@ -31,6 +31,15 @@
                     data-target="#genericModal"
                     hx-get="{% url 'asset-category-update' pk=group.grouper.id %}"
                     hx-target="#genericModalBody"
+                >{% trans "Assign / Change Employee" %}</a>
+            </li>
+            <li>
+                <a
+                    class="block w-full text-left px-3 py-1.5 text-dark-600 hover:text-primary-600 transition duration-300"
+                    data-toggle="oh-modal-toggle"
+                    data-target="#genericModal"
+                    hx-get="{% url 'asset-category-update' pk=group.grouper.id %}"
+                    hx-target="#genericModalBody"
                 >{% trans "Edit" %}</a>
             </li>
         {% endif %}

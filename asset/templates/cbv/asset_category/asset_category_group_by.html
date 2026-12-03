@@ -176,6 +176,15 @@ Bulk-select, per-group pagination and the accordion's three-dot menu
                                 title="{{group.list.paginator.count}} {% trans 'Records' %}"
                             >{{ group.list.paginator.count }}</span>
                             <span class="text-[13.5px] font-semibold text-gray-700">{{ group.grouper|capfirst }}</span>
+                            {% if saved_filters.field == "asset_category_id" %}
+                                <span class="inline-flex items-center bg-white/80 border border-black/10 text-[#6F6D66] rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
+                                    {% if group.grouper.assigned_to_employee %}
+                                        {{ group.grouper.assigned_to_employee }}
+                                    {% else %}
+                                        {% trans "Unassigned" %}
+                                    {% endif %}
+                                </span>
+                            {% endif %}
                         </div>
                         <div class="flex items-center gap-2" onclick="event.stopPropagation()">
                             {% if accordian_action %}

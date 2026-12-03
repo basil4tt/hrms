@@ -35,6 +35,38 @@
                 <span class="{% if level == 0 %}text-[13.5px] font-semibold text-gray-700{% else %}text-[12.5px] font-semibold text-gray-700{% endif %}">
                     {{ node.grouper|capfirst }}
                 </span>
+                {% if level == 0 and view_id == "asset-category-grouped-list" %}
+                    {% with level0_field=nested_fields_active|index:0 %}
+                        {% if level0_field.0 == "asset_category_id" %}
+                            {% if perms.asset.change_assetcategory %}
+                                <a
+                                    href="#"
+                                    data-toggle="oh-modal-toggle"
+                                    data-target="#genericModal"
+                                    hx-get="{% url 'asset-category-update' pk=node.grouper.id %}"
+                                    hx-target="#genericModalBody"
+                                    onclick="event.stopPropagation()"
+                                    title="{% trans 'Edit Employee / Category' %}"
+                                    class="inline-flex items-center bg-white/80 border border-black/10 text-[#6F6D66] hover:text-primary-600 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+                                >
+                                    {% if node.grouper.assigned_to_employee %}
+                                        {{ node.grouper.assigned_to_employee }}
+                                    {% else %}
+                                        {% trans "Unassigned" %}
+                                    {% endif %}
+                                </a>
+                            {% else %}
+                                <span class="inline-flex items-center bg-white/80 border border-black/10 text-[#6F6D66] rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
+                                    {% if node.grouper.assigned_to_employee %}
+                                        {{ node.grouper.assigned_to_employee }}
+                                    {% else %}
+                                        {% trans "Unassigned" %}
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                        {% endif %}
+                    {% endwith %}
+                {% endif %}
             </span>
             {% if node.children %}
                 {% with next_level=level|add:1 %}

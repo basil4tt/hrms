@@ -56,6 +56,38 @@
                         {{ form.asset_lot_number_id }}
                     </div>
                 </div>
+                <div class="col-sm-12 col-md-12 col-lg-6">
+                    <div class="oh-input-group">
+                        <label class="oh-label" for="{{form.serial_number.id_for_label}}">
+                            {% trans "Serial Number" %}
+                        </label>
+                        {{ form.serial_number }}
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-12 col-lg-6">
+                    <div class="oh-input-group">
+                        <label class="oh-label" for="{{form.brand.id_for_label}}">
+                            {% trans "Company / Brand" %}
+                        </label>
+                        {{ form.brand }}
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-12 col-lg-6">
+                    <div class="oh-input-group">
+                        <label class="oh-label" for="{{form.department.id_for_label}}">
+                            {% trans "Department" %}
+                        </label>
+                        {{ form.department }}
+                    </div>
+                </div>
+                <div class="col-sm-12 col-md-12 col-lg-6">
+                    <div class="oh-input-group">
+                        <label class="oh-label" for="{{form.location.id_for_label}}">
+                            {% trans "Location" %}
+                        </label>
+                        {{ form.location }}
+                    </div>
+                </div>
             </div>
         </div>
     </div>

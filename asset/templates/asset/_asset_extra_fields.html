@@ -1,0 +1,29 @@
+{% load i18n %}
+{% if form.secondary_asset_id %}
+    <div class="oh-input__group">
+        <label class="oh-input__label" for="{{ form.secondary_asset_id.id_for_label }}">
+            {{ form.secondary_asset_id.label }}
+        </label>
+        {{ form.secondary_asset_id }}
+        {{ form.secondary_asset_id.errors }}
+    </div>
+{% endif %}
+{% for section_title, section_fields in form.field_sections %}
+    {% if forloop.counter > 1 and section_fields %}
+        <hr class="my-3">
+        <h6 class="fw-bold mb-2">{{ section_title }}</h6>
+        <div class="row">
+            {% for field in section_fields %}
+                <div class="col-12 col-sm-12 col-md-6 col-lg-6">
+                    <div class="oh-input__group">
+                        <label class="oh-input__label" for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+                        {{ field }}
+                        {{ field.errors }}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endfor %}

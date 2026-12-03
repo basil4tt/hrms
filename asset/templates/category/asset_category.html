@@ -46,6 +46,13 @@
                             {{ asset_category.filtered_asset_count }}
                         </span>
                         <span class="oh-accordion-meta__title">{{ asset_category }}</span>
+                        <span class="oh-badge oh-badge--light ms-2" title="{% trans 'Assigned Employee' %}">
+                            {% if asset_category.assigned_to_employee %}
+                                {{ asset_category.assigned_to_employee }}
+                            {% else %}
+                                {% trans "Unassigned" %}
+                            {% endif %}
+                        </span>
                     </div>
                     {% if perms.asset.add_asset or perms.asset.add_assetcategory or perms.asset.change_assetcategory or perms.asset.delete_assetcategory %}
                         <div class="oh-accordion-meta__actions" id="assetActions">

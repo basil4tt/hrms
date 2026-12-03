@@ -649,7 +649,7 @@ AUTH_LDAP_ALWAYS_UPDATE_USER = True
 # everyone behind a shared NAT when one account is attacked, and username-only
 # lets an attacker lock a known user out on purpose (a denial-of-service).
 AXES_FAILURE_LIMIT = env.int("AXES_FAILURE_LIMIT", default=5)
-AXES_COOLOFF_TIME = timedelta(minutes=env.int("AXES_COOLOFF_MINUTES", default=30))
+AXES_COOLOFF_TIME = timedelta(minutes=env.int("AXES_COOLOFF_MINUTES", default=3))
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_RESET_ON_SUCCESS = True
 # Count only real failures; a lockout response is not itself a new attempt.

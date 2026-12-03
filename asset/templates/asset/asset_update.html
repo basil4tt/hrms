@@ -214,6 +214,16 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div class="oh-input__group">
+                                    <label
+                                        class="oh-input__label"
+                                        for="{{asset_form.assigned_to_employee.id_for_label}}"
+                                    >
+                                        {{ asset_form.assigned_to_employee.label }}
+                                    </label>
+                                    {{ asset_form.assigned_to_employee }}
+                                    {{ asset_form.assigned_to_employee.errors }}
+                                </div>
                                 <div class="row">
                                     <div class="col-12 col-sm-12 col-md-6 col-lg-6">
                                         <div class="oh-input__group">
@@ -240,6 +250,7 @@
                                         </div>
                                     </div>
                                 </div>
+                                {% include "asset/_asset_extra_fields.html" with form=asset_form %}
                             </div>
                         </div>
                     </div>

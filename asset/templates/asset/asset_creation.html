@@ -117,6 +117,16 @@
                         </div>
                     </div>
                 </div>
+                <div class="oh-input__group">
+                    <label
+                        class="oh-input__label"
+                        for="{{asset_creation_form.assigned_to_employee.id_for_label}}"
+                    >
+                        {{ asset_creation_form.assigned_to_employee.label }}
+                    </label>
+                    {{ asset_creation_form.assigned_to_employee }}
+                    {{ asset_creation_form.assigned_to_employee.errors }}
+                </div>
                 <div class="row">
                     <div class="col-12 col-sm-12 col-md-4 col-lg-6">
                         <div class="oh-input__group">
@@ -137,6 +147,7 @@
                         </div>
                     </div>
                 </div>
+                {% include "asset/_asset_extra_fields.html" with form=asset_creation_form %}
                 <div class="oh-modal__dialog-footer p-0">
                     <button type="submit" class="oh-btn oh-btn--secondary oh-btn--shadow mt-3">
                         {% trans "Save" %}

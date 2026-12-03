@@ -72,6 +72,11 @@ urlpatterns = [
         asset_category.AssetFormView.as_view(),
         name="asset-update",
     ),
+    path(
+        "asset-assign-employee/<int:pk>/",
+        asset_category.AssetAssignEmployeeFormView.as_view(),
+        name="asset-assign-employee",
+    ),
     # path(
     #     "duplicate-asset/<int:obj_id>/",
     #     object_duplicate,

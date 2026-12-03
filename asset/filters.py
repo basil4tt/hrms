@@ -132,6 +132,13 @@ class AssetFilter(CustomFilterSet):
     search = django_filters.CharFilter(method="search_method")
     search_field = django_filters.CharFilter(method="search_in")
     category = django_filters.CharFilter(field_name="asset_category_id")
+    serial_number = django_filters.CharFilter(
+        field_name="serial_number", lookup_expr="icontains"
+    )
+    brand = django_filters.CharFilter(field_name="brand", lookup_expr="icontains")
+    location = django_filters.CharFilter(
+        field_name="location", lookup_expr="icontains"
+    )
     expired = django_filters.BooleanFilter(method="filter_expired")
     # Purchase date range is also reachable through the Advanced "+ Add
     # filter" builder (custom_field/custom_lookup/custom_value), but that
@@ -197,12 +204,21 @@ class AssetFilter(CustomFilterSet):
 
     def search_method(self, queryset, _, value):
         """
-        Search method
+        Search method across asset identifiers, hardware specs, and location.
         """
-        return (
-            queryset.filter(asset_tracking_id__icontains=value)
-            | queryset.filter(asset_name__icontains=value)
-            | queryset.filter(asset_category_id__asset_category_name__icontains=value)
+        return queryset.filter(
+            Q(asset_tracking_id__icontains=value)
+            | Q(secondary_asset_id__icontains=value)
+            | Q(serial_number__icontains=value)
+            | Q(asset_name__icontains=value)
+            | Q(brand__icontains=value)
+            | Q(model_name__icontains=value)
+            | Q(location__icontains=value)
+            | Q(department__department__icontains=value)
+            | Q(asset_category_id__asset_category_name__icontains=value)
+            | Q(owner__employee_first_name__icontains=value)
+            | Q(owner__employee_last_name__icontains=value)
+            | Q(owner__email__icontains=value)
         ).distinct()
 
     def filter_expired(self, queryset, _, value):

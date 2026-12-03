@@ -22,6 +22,10 @@ class AssetListView(HorillaListView):
     columns = [
         (_("Serial No."), "asset_tracking_id"),
         (_("Asset Name"), "asset_name_display"),
+        (_("Assigned To"), "assigned_user_col"),
+        (_("Brand"), "brand"),
+        (_("Serial Number"), "serial_number"),
+        (_("Department"), "department"),
         (_("Status"), "asset_status_col"),
         "asset_lot_number_id",
     ]
@@ -31,7 +35,7 @@ class AssetListView(HorillaListView):
     action_method = "action_column"
     header_attrs = {
         "asset_tracking_id": "style='width:160px !important;'",
-        "action": "style='width:130px !important;'",
+        "action": "style='width:165px !important;'",
     }
 
     row_status_indications = [
@@ -110,6 +114,21 @@ class AssetInformationView(HorillaDetailedView):
     action_method = "detail_view_action"
     body = [
         "asset_tracking_id",
+        "secondary_asset_id",
+        "serial_number",
+        "brand",
+        "model_name",
+        "processor",
+        "ram",
+        "graphics_card",
+        "storage",
+        "operating_system",
+        "os_activation",
+        "department",
+        "location",
+        "quantity",
+        "is_bulk",
+        "parent_asset",
         "asset_purchase_date",
         "asset_purchase_cost",
         (_("Status"), "asset_status_col"),
@@ -119,6 +138,7 @@ class AssetInformationView(HorillaDetailedView):
     ]
     cols = {
         "asset_description": 12,
+        "parent_asset": 12,
     }
 
     def get_context_data(self, **kwargs: Any):

@@ -6,12 +6,15 @@ This module contains Django ModelForms for handling various aspects of asset man
 including asset creation, allocation, return, category assignment, and batch handling.
 """
 
+import json
 import uuid
 from datetime import date
 
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.template.loader import render_to_string
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from asset.models import (
@@ -43,10 +46,126 @@ def set_date_field_initial(instance):
     return initial
 
 
+def _configure_employee_select_field(field, empty_label, label=None):
+    """Configure an optional active-employee Select2 dropdown cleanly."""
+    field.queryset = Employee.objects.filter(is_active=True)
+    field.required = False
+    if label is not None:
+        field.label = label
+    field.empty_label = empty_label
+    field.widget.attrs.update(
+        {"class": "oh-select oh-select-2 w-100", "id": str(uuid.uuid4())}
+    )
+    field.widget.option_template_name = "django/forms/widgets/select_option.html"
+
+
+def sync_asset_employee_assignment(asset, employee, assigned_by=None):
+    """
+    Sync Asset status, owner, AssetItem status, and active AssetAssignment
+    when an admin assigns or unassigns an employee directly on AssetForm.
+    """
+    if employee is not None:
+        assigner = (
+            assigned_by
+            or Employee.objects.filter(employee_user_id__is_superuser=True).first()
+            or employee
+        )
+        AssetAssignment.objects.filter(
+            asset_id=asset, return_date__isnull=True
+        ).exclude(assigned_to_employee_id=employee).update(
+            return_date=timezone.now().date(),
+            return_status="Healthy",
+            return_condition="Reassigned via asset form",
+        )
+        active = AssetAssignment.objects.filter(
+            asset_id=asset,
+            assigned_to_employee_id=employee,
+            return_date__isnull=True,
+        ).first()
+        item = active.asset_item_id if active else None
+        if item is None:
+            item = (
+                asset.asset_items.filter(status="Available").order_by("id").first()
+                or asset.asset_items.order_by("id").first()
+            )
+        if item and item.status != "In use":
+            item.status = "In use"
+            item.save()
+        if active is None:
+            AssetAssignment.objects.create(
+                asset_id=asset,
+                asset_item_id=item,
+                assigned_to_employee_id=employee,
+                assigned_by_employee_id=assigner,
+            )
+        asset.owner = employee
+        asset.asset_status = "In use"
+        Asset.objects.entire().filter(pk=asset.pk).update(
+            owner=employee, asset_status="In use"
+        )
+        return
+
+    # Optional employee left blank / cleared -> release any active assignment to stock.
+    open_assignments = list(
+        AssetAssignment.objects.filter(asset_id=asset, return_date__isnull=True)
+    )
+    if open_assignments:
+        AssetAssignment.objects.filter(
+            pk__in=[assignment.pk for assignment in open_assignments]
+        ).update(
+            return_date=timezone.now().date(),
+            return_status="Healthy",
+            return_condition="Unassigned via asset form",
+        )
+        for assignment in open_assignments:
+            if assignment.asset_item_id_id:
+                item = assignment.asset_item_id
+                item.status = "Available"
+                item.save()
+    elif asset.quantity == 1:
+        sole_item = asset.asset_items.order_by("id").first()
+        if sole_item and sole_item.status == "In use":
+            sole_item.status = "Available"
+            sole_item.save()
+
+    asset.owner = None
+    asset.asset_status = "Available"
+    Asset.objects.entire().filter(pk=asset.pk).update(
+        owner=None, asset_status="Available"
+    )
+
+
 class AssetForm(ModelForm):
     """
     A ModelForm for creating and updating asset information.
     """
+
+    assigned_to_employee = forms.ModelChoiceField(
+        queryset=Employee.objects.filter(is_active=True),
+        required=False,
+        label=_("Assign to Employee (Optional)"),
+        empty_label=_("--- Unassigned / Available Stock ---"),
+        widget=forms.Select(attrs={"class": "oh-select oh-select-2 w-100"}),
+    )
+
+    HARDWARE_SPEC_FIELDS = [
+        "brand",
+        "model_name",
+        "serial_number",
+        "processor",
+        "ram",
+        "graphics_card",
+        "storage",
+        "operating_system",
+        "os_activation",
+    ]
+    LOCATION_STOCK_FIELDS = [
+        "department",
+        "location",
+        "quantity",
+        "is_bulk",
+        "parent_asset",
+    ]
 
     class Meta:
         model = Asset
@@ -77,10 +196,27 @@ class AssetForm(ModelForm):
             "asset_category_id": _("Category"),
             "asset_status": _("Status"),
             "asset_lot_number_id": _("Batch Number"),
+            "secondary_asset_id": _("Secondary Asset ID"),
+            "brand": _("Company / Brand"),
+            "model_name": _("Model"),
+            "serial_number": _("Serial Number"),
+            "processor": _("Processor"),
+            "ram": _("RAM"),
+            "graphics_card": _("Graphics Card"),
+            "storage": _("Hard Disc / SSD"),
+            "operating_system": _("Operating System"),
+            "os_activation": _("OS Activation"),
+            "department": _("Department"),
+            "location": _("Location"),
+            "quantity": _("Quantity"),
+            "is_bulk": _("Bulk Stock"),
+            "parent_asset": _("Parent Asset"),
         }
 
     cols = {
         "asset_description": 12,
+        "assigned_to_employee": 12,
+        "parent_asset": 12,
     }
 
     def __init__(self, *args, **kwargs):
@@ -92,12 +228,57 @@ class AssetForm(ModelForm):
 
         super().__init__(*args, **kwargs)
 
+        if "assigned_to_employee" in self.fields:
+            _configure_employee_select_field(
+                self.fields["assigned_to_employee"],
+                empty_label=_("--- Unassigned / Available Stock ---"),
+            )
+
         if self.instance.pk is None:
             self.fields["expiry_date"].initial = None
+            initial_cat = self.initial.get("asset_category_id")
+            if initial_cat and not self.initial.get("assigned_to_employee"):
+                cat = (
+                    initial_cat
+                    if isinstance(initial_cat, AssetCategory)
+                    else AssetCategory.objects.filter(pk=initial_cat).first()
+                )
+                if cat and cat.assigned_to_employee_id:
+                    self.fields["assigned_to_employee"].initial = (
+                        cat.assigned_to_employee_id
+                    )
+        else:
+            self.fields["parent_asset"].queryset = Asset.objects.exclude(
+                pk=self.instance.pk
+            )
+            active_assignment = (
+                self.instance.assetassignment_set.filter(
+                    return_status__isnull=True, return_date__isnull=True
+                )
+                .order_by("-id")
+                .first()
+            )
+            if active_assignment:
+                self.fields[
+                    "assigned_to_employee"
+                ].initial = active_assignment.assigned_to_employee_id_id
+
+        for optional_field in ("os_activation", "quantity", "location", "notify_before"):
+            if optional_field in self.fields:
+                self.fields[optional_field].required = False
 
         uuid_map = {
             field: str(uuid.uuid4())
-            for field in ["asset_category_id", "asset_lot_number_id", "asset_status"]
+            for field in [
+                "asset_category_id",
+                "asset_lot_number_id",
+                "asset_status",
+                "assigned_to_employee",
+                "os_activation",
+                "department",
+                "parent_asset",
+            ]
+            if field in self.fields
         }
         for field, uuid_value in uuid_map.items():
             self.fields[field].widget.attrs["id"] = uuid_value
@@ -116,13 +297,79 @@ class AssetForm(ModelForm):
             self.fields["asset_lot_number_id"].choices = batch_no_choices
         self.fields["asset_description"] = self.fields.pop("asset_description")
 
+    def field_sections(self):
+        """Return visible bound fields grouped for modal rendering."""
+        visible_by_name = {f.name: f for f in self.visible_fields()}
+        hardware = [
+            visible_by_name[name]
+            for name in self.HARDWARE_SPEC_FIELDS
+            if name in visible_by_name
+        ]
+        location_stock = [
+            visible_by_name[name]
+            for name in self.LOCATION_STOCK_FIELDS
+            if name in visible_by_name
+        ]
+        grouped_names = set(self.HARDWARE_SPEC_FIELDS) | set(self.LOCATION_STOCK_FIELDS)
+        general = [
+            field
+            for field in self.visible_fields()
+            if field.name not in grouped_names and field.name != "assigned_to_employee"
+        ]
+        if "assigned_to_employee" in visible_by_name:
+            status_idx = next(
+                (i + 1 for i, f in enumerate(general) if f.name == "asset_status"),
+                len(general),
+            )
+            general.insert(status_idx, visible_by_name["assigned_to_employee"])
+        return [
+            (_("Asset Details"), general),
+            (_("Hardware Specifications"), hardware),
+            (_("Location & Bulk Stock"), location_stock),
+        ]
+
+    def grouped_structured(self):
+        """Render the grouped AssetForm sections matching generic/form.html conventions."""
+        request = getattr(_thread_locals, "request", None)
+        return render_to_string(
+            "cbv/asset/asset_form_structured.html",
+            {"form": self, "request": request},
+        )
+
+    def category_employee_map_json(self):
+        """Return JSON mapping AssetCategory IDs to default assigned employee IDs."""
+        mapping = {
+            str(cat_id): str(emp_id)
+            for cat_id, emp_id in AssetCategory.objects.filter(
+                assigned_to_employee__isnull=False
+            ).values_list("id", "assigned_to_employee_id")
+        }
+        return json.dumps(mapping)
+
     def clean(self):
+        cleaned_data = super().clean()
+        serial_number = cleaned_data.get("serial_number")
+        cleaned_data["serial_number"] = (
+            serial_number.strip() if isinstance(serial_number, str) else serial_number
+        ) or None
+        if not cleaned_data.get("os_activation"):
+            cleaned_data["os_activation"] = "N/A"
+        if cleaned_data.get("quantity") is None:
+            cleaned_data["quantity"] = 1
+        if cleaned_data.get("notify_before") is None:
+            cleaned_data["notify_before"] = 1
+
         instance = self.instance
         prev_instance = Asset.objects.filter(id=instance.pk).first()
+        assigned_employee = cleaned_data.get("assigned_to_employee")
+        unassigning = (
+            "assigned_to_employee" in self.data and assigned_employee is None
+        )
         if instance.pk:
             if (
-                self.cleaned_data.get("asset_status", None)
-                and self.cleaned_data.get("asset_status", None)
+                not unassigning
+                and cleaned_data.get("asset_status", None)
+                and cleaned_data.get("asset_status", None)
                 != prev_instance.asset_status
             ):
                 if instance.assetassignment_set.filter(
@@ -131,14 +378,19 @@ class AssetForm(ModelForm):
                     raise ValidationError(
                         {"asset_status": 'Asset in use you can"t change the status'}
                     )
+            tracking_id = self.data.get("asset_tracking_id") or cleaned_data.get(
+                "asset_tracking_id"
+            )
             if (
-                Asset.objects.filter(asset_tracking_id=self.data["asset_tracking_id"])
+                tracking_id
+                and Asset.objects.filter(asset_tracking_id=tracking_id)
                 .exclude(id=instance.pk)
                 .exists()
             ):
                 raise ValidationError(
                     {"asset_tracking_id": "Already asset with this serial no. exists."}
                 )
+        return cleaned_data
 
 
 class AssetItemForm(forms.ModelForm):
@@ -272,6 +524,7 @@ class AssetCategoryForm(ModelForm):
     cols = {
         "asset_category_name": 12,
         "asset_category_description": 12,
+        "assigned_to_employee": 12,
         "company_id": 12,
     }
 
@@ -287,6 +540,55 @@ class AssetCategoryForm(ModelForm):
         model = AssetCategory
         fields = "__all__"
         exclude = ["is_active"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "assigned_to_employee" in self.fields:
+            _configure_employee_select_field(
+                self.fields["assigned_to_employee"],
+                empty_label=_("--- Optional: Select Employee ---"),
+                label=_("Employee Name (Optional)"),
+            )
+
+
+class AssetAssignEmployeeForm(ModelForm):
+    """Lightweight modal form to assign or change the employee of an asset."""
+
+    cols = {"assigned_to_employee": 12}
+
+    assigned_to_employee = forms.ModelChoiceField(
+        queryset=Employee.objects.filter(is_active=True),
+        required=False,
+        label=_("Employee Name (Optional)"),
+        empty_label=_("--- Unassigned / Available Stock ---"),
+        widget=forms.Select(attrs={"class": "oh-select oh-select-2 w-100"}),
+    )
+
+    class Meta:
+        model = Asset
+        fields = []
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _configure_employee_select_field(
+            self.fields["assigned_to_employee"],
+            empty_label=_("--- Unassigned / Available Stock ---"),
+            label=_("Employee Name (Optional)"),
+        )
+        if self.instance and self.instance.pk:
+            active_assignment = (
+                self.instance.assetassignment_set.filter(
+                    return_status__isnull=True, return_date__isnull=True
+                )
+                .order_by("-id")
+                .first()
+            )
+            if active_assignment:
+                self.fields[
+                    "assigned_to_employee"
+                ].initial = active_assignment.assigned_to_employee_id_id
+            elif self.instance.owner_id:
+                self.fields["assigned_to_employee"].initial = self.instance.owner_id
 
 
 class AssetRequestForm(ModelForm):

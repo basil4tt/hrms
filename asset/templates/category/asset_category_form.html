@@ -45,6 +45,14 @@
             <div class="oh-input__group">
                 <label
                     class="oh-input__label"
+                    for="{{form.assigned_to_employee.id_for_label}}"
+                >{{ form.assigned_to_employee.label }}</label>
+                {{ form.assigned_to_employee }}
+                {{ form.assigned_to_employee.errors }}
+            </div>
+            <div class="oh-input__group">
+                <label
+                    class="oh-input__label"
                     for="{{form.company_id.id_for_label}}"
                 >{{ form.company_id.label }}</label>
                 {{ form.company_id }}

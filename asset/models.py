@@ -32,6 +32,14 @@ class AssetCategory(HorillaModel):
     asset_category_description = models.TextField(
         max_length=255, verbose_name=_("Description")
     )
+    assigned_to_employee = models.ForeignKey(
+        "employee.Employee",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_asset_categories",
+        verbose_name=_("Employee Name (Optional)"),
+    )
     objects = models.Manager()
     company_id = models.ManyToManyField(Company, blank=True, verbose_name=_("Company"))
     objects = HorillaCompanyManager("company_id")
@@ -161,6 +169,11 @@ class Asset(HorillaModel):
         ("Available", _("Available")),
         ("Not-Available", _("Not-Available")),
     ]
+    OS_ACTIVATION_CHOICES = [
+        ("Activated", _("Activated")),
+        ("Not Activated", _("Not Activated")),
+        ("N/A", _("N/A")),
+    ]
     asset_name = models.CharField(max_length=255, verbose_name=_("Asset Name"))
     owner = models.ForeignKey(
         Employee,
@@ -173,7 +186,7 @@ class Asset(HorillaModel):
         null=True, blank=True, max_length=255, verbose_name=_("Description")
     )
     asset_tracking_id = models.CharField(
-        max_length=30, null=False, unique=True, verbose_name=_("Serial No.")
+        max_length=100, null=False, unique=True, verbose_name=_("Serial No.")
     )
     asset_purchase_date = models.DateField(verbose_name=_("Purchase Date"))
     asset_purchase_cost = models.DecimalField(
@@ -195,12 +208,73 @@ class Asset(HorillaModel):
         blank=True,
         verbose_name=_("Batch No"),
     )
-    quantity = models.IntegerField(default=1, verbose_name=_("Quantity"))
+    quantity = models.PositiveIntegerField(default=1, verbose_name=_("Quantity"))
     expiry_date = models.DateField(
         null=True, blank=True, verbose_name=_("Warranty Expiry Date")
     )
     notify_before = models.IntegerField(
         default=1, null=True, verbose_name=_("Notify Before (days)")
+    )
+    brand = models.CharField(
+        max_length=50, blank=True, null=True, verbose_name=_("Company / Brand")
+    )
+    model_name = models.CharField(
+        max_length=150, blank=True, null=True, verbose_name=_("Model")
+    )
+    serial_number = models.CharField(
+        max_length=100,
+        unique=True,
+        blank=True,
+        null=True,
+        verbose_name=_("Serial Number"),
+    )
+    processor = models.CharField(
+        max_length=150, blank=True, null=True, verbose_name=_("Processor")
+    )
+    ram = models.CharField(
+        max_length=50, blank=True, null=True, verbose_name=_("RAM")
+    )
+    graphics_card = models.CharField(
+        max_length=100, blank=True, null=True, verbose_name=_("Graphics Card")
+    )
+    storage = models.CharField(
+        max_length=100, blank=True, null=True, verbose_name=_("Hard Disc / SSD")
+    )
+    operating_system = models.CharField(
+        max_length=100, blank=True, null=True, verbose_name=_("Operating System")
+    )
+    os_activation = models.CharField(
+        max_length=30,
+        choices=OS_ACTIVATION_CHOICES,
+        default="N/A",
+        blank=True,
+        verbose_name=_("OS Activation"),
+    )
+    department = models.ForeignKey(
+        "base.Department",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name=_("Department"),
+    )
+    location = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        default="Leapcodes Office",
+        verbose_name=_("Location"),
+    )
+    is_bulk = models.BooleanField(default=False, verbose_name=_("Bulk Stock"))
+    secondary_asset_id = models.CharField(
+        max_length=100, blank=True, null=True, verbose_name=_("Secondary Asset ID")
+    )
+    parent_asset = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="bundled_peripherals",
+        verbose_name=_("Parent Asset"),
     )
     objects = HorillaCompanyManager("asset_category_id__company_id")
 
@@ -254,6 +328,23 @@ class Asset(HorillaModel):
         """
         return render_template(
             path="asset/action_column.html", context={"instance": self}
+        )
+
+    def assigned_user_col(self):
+        """Render the current assigned employee (or Unassigned) with quick-assign trigger."""
+        assignee = self.owner
+        if assignee is None:
+            active_assignment = (
+                self.assetassignment_set.select_related("assigned_to_employee_id")
+                .filter(return_status__isnull=True, return_date__isnull=True)
+                .order_by("-id")
+                .first()
+            )
+            if active_assignment:
+                assignee = active_assignment.assigned_to_employee_id
+        return render_template(
+            path="asset/assigned_user_col.html",
+            context={"instance": self, "assignee": assignee},
         )
 
     def asset_status_col(self):
@@ -364,6 +455,10 @@ class Asset(HorillaModel):
             Asset.objects.entire().filter(pk=self.pk).update(asset_status=new_status)
 
     def clean(self):
+        if self.serial_number is not None:
+            self.serial_number = self.serial_number.strip() or None
+        if not self.os_activation:
+            self.os_activation = "N/A"
         existing_asset = Asset.objects.filter(
             asset_tracking_id=self.asset_tracking_id
         ).exclude(
@@ -377,6 +472,18 @@ class Asset(HorillaModel):
                     )
                 }
             )
+        if self.serial_number:
+            existing_sn = Asset.objects.filter(
+                serial_number=self.serial_number
+            ).exclude(id=self.pk)
+            if existing_sn.exists():
+                raise ValidationError(
+                    {
+                        "serial_number": _(
+                            "An asset with this serial number already exists."
+                        )
+                    }
+                )
         return super().clean()
 
 
@@ -399,7 +506,7 @@ class AssetItem(HorillaModel):
         verbose_name=_("Asset"),
     )
     tracking_id = models.CharField(
-        max_length=30, unique=True, verbose_name=_("Serial No.")
+        max_length=120, unique=True, verbose_name=_("Serial No.")
     )
     status = models.CharField(
         choices=STATUS,

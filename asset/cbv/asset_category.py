@@ -15,7 +15,13 @@ from django.utils.translation import gettext_lazy as _
 
 from asset.cbv.asset_batch_no import DynamicCreateBatchNo
 from asset.filters import AssetFilter
-from asset.forms import AssetCategoryForm, AssetForm, AssetReportForm
+from asset.forms import (
+    AssetAssignEmployeeForm,
+    AssetCategoryForm,
+    AssetForm,
+    AssetReportForm,
+    sync_asset_employee_assignment,
+)
 from asset.models import Asset, AssetCategory, AssetDocuments, AssetItem, AssetReport
 from base.methods import has_export_access
 from horilla_views.cbv_methods import (
@@ -113,6 +119,7 @@ class AssetFormView(HorillaFormView):
         context = super().get_context_data(**kwargs)
         if self.form.instance.pk:
             self.form_class.verbose_name = _("Asset Update")
+        self.form.structured = self.form.grouped_structured
         return context
 
     def form_valid(self, form: AssetForm) -> HttpResponse:
@@ -121,7 +128,12 @@ class AssetFormView(HorillaFormView):
                 message = _("Asset updated successfully")
             else:
                 message = _("Asset created successfully")
-            form.save()
+            asset = form.save()
+            sync_asset_employee_assignment(
+                asset,
+                form.cleaned_data.get("assigned_to_employee"),
+                assigned_by=getattr(self.request.user, "employee_get", None),
+            )
             messages.success(self.request, _(message))
             return HttpResponse(
                 "<script>$('#genericModal').removeClass('oh-modal--show');$('.filterButton').click();</script>"
@@ -184,13 +196,20 @@ class AssetDuplicateFormView(HorillaFormView):
         form = self.form_class(instance=original_object)
         form.fields["asset_category_id"].widget = forms.HiddenInput()
         for field_name, field in form.fields.items():
+            if field_name in ("serial_number", "assigned_to_employee"):
+                form.initial[field_name] = "" if field_name == "serial_number" else None
+                field.initial = form.initial[field_name]
+                continue
             if isinstance(field, forms.CharField):
                 if field.initial:
                     initial_value = field.initial
-                else:
+                elif field_name in ("asset_name", "asset_tracking_id"):
                     initial_value = f"{form.initial.get(field_name, '')} (copy)"
+                else:
+                    initial_value = form.initial.get(field_name, "")
                 form.initial[field_name] = initial_value
                 form.fields[field_name].initial = initial_value
+        form.structured = form.grouped_structured
         context["form"] = form
         self.form_class.verbose_name = _("Duplicate")
         return context
@@ -201,7 +220,12 @@ class AssetDuplicateFormView(HorillaFormView):
                 message = _("Asset updated successfully")
             else:
                 message = _("Asset created successfully")
-            form.save()
+            asset = form.save()
+            sync_asset_employee_assignment(
+                asset,
+                form.cleaned_data.get("assigned_to_employee"),
+                assigned_by=getattr(self.request.user, "employee_get", None),
+            )
             messages.success(self.request, _(message))
             return HttpResponse(
                 "<script>$('#genericModal').removeClass('oh-modal--show');$('.filterButton').click();</script>"
@@ -245,6 +269,44 @@ class AssetReportFormView(HorillaFormView):
 
 
 @method_decorator(login_required, name="dispatch")
+@method_decorator(permission_required("asset.change_asset"), name="dispatch")
+class AssetAssignEmployeeFormView(HorillaFormView):
+    """Quick modal form view to assign or change the employee of an Asset."""
+
+    form_class = AssetAssignEmployeeForm
+    model = Asset
+    new_display_title = _("Assign / Change Employee")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.form.instance.pk:
+            self.form_class.verbose_name = _(
+                f"Assign / Change Employee — {self.form.instance.asset_name}"
+            )
+        return context
+
+    def form_valid(self, form: AssetAssignEmployeeForm) -> HttpResponse:
+        if form.is_valid():
+            asset = form.save()
+            emp = form.cleaned_data.get("assigned_to_employee")
+            sync_asset_employee_assignment(
+                asset,
+                emp,
+                assigned_by=getattr(self.request.user, "employee_get", None),
+            )
+            message = (
+                _("Asset assigned to employee successfully")
+                if emp
+                else _("Asset moved to unassigned stock successfully")
+            )
+            messages.success(self.request, message)
+            return HttpResponse(
+                "<script>$('#genericModal').removeClass('oh-modal--show');$('.filterButton').click();</script>"
+            )
+        return super().form_valid(form)
+
+
+@method_decorator(login_required, name="dispatch")
 @method_decorator(permission_required("asset.view_asset"), name="dispatch")
 class AssetCategoryListView(HorillaListView):
     """
@@ -262,6 +324,11 @@ class AssetCategoryListView(HorillaListView):
     columns = [
         (_("Asset Name"), "asset_name_display"),
         (_("Category"), "asset_category_id"),
+        (_("Assigned To"), "assigned_user_col"),
+        (_("Brand"), "brand"),
+        (_("Serial Number"), "serial_number"),
+        (_("Department"), "department"),
+        (_("Location"), "location"),
         (_("Status"), "asset_status_col"),
         "asset_tracking_id",
         "asset_lot_number_id",
@@ -276,7 +343,11 @@ class AssetCategoryListView(HorillaListView):
     # the List and the Nav are separate classes, see leave/cbv/leave_requests.py.
     nested_group_by_fields = [
         ("asset_category_id", _("Category")),
+        ("owner", _("Assigned To")),
         ("asset_status", _("Status")),
+        ("brand", _("Company / Brand")),
+        ("department", _("Department")),
+        ("location", _("Location")),
         ("asset_lot_number_id", _("Batch Number")),
     ]
     # No UI control on this page ever sets a plain "field=" param (only
@@ -291,7 +362,7 @@ class AssetCategoryListView(HorillaListView):
     group_by_template_name = "generic/nested_group_by_table.html"
     header_attrs = {
         "asset_name": "style='width:200px !important;'",
-        "action": "style='width:130px !important;'",
+        "action": "style='width:165px !important;'",
     }
 
     row_status_indications = [
@@ -371,7 +442,14 @@ class AssetCategoryListView(HorillaListView):
         return (
             super()
             .get_queryset(queryset, filtered, *args, **kwargs)
-            .select_related("asset_category_id", "asset_lot_number_id")
+            .select_related(
+                "asset_category_id",
+                "asset_category_id__assigned_to_employee",
+                "owner",
+                "asset_lot_number_id",
+                "department",
+                "parent_asset",
+            )
             .annotate(
                 annotated_available_count=Coalesce(
                     Subquery(available_items, output_field=IntegerField()),
@@ -404,7 +482,11 @@ class AssetCategoryNav(HorillaNavView):
     # per-category loads.
     nested_group_by_fields = [
         ("asset_category_id", _("Category")),
+        ("owner", _("Assigned To")),
         ("asset_status", _("Status")),
+        ("brand", _("Company / Brand")),
+        ("department", _("Department")),
+        ("location", _("Location")),
         ("asset_lot_number_id", _("Batch Number")),
     ]
     default_group_by = "asset_category_id"
@@ -423,6 +505,11 @@ class AssetCategoryNav(HorillaNavView):
         self.search_url = reverse("asset-category-list")
         self.search_in = [
             ("asset_name", _("Name")),
+            ("owner", _("Assigned To")),
+            ("serial_number", _("Serial Number")),
+            ("brand", _("Brand")),
+            ("department", _("Department")),
+            ("location", _("Location")),
             ("asset_category_id", _("Category")),
         ]
         # Opened with a filter already in the address (the dashboard's KPI cards and charts

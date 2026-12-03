@@ -1,6 +1,17 @@
 {% load static i18n %}
 <div class="flex items-center justify-center gap-1" onclick="event.stopPropagation()">
     {% if perms.asset.change_asset %}
+        <a
+            class="oh-btn oh-btn--light-bkg oh-btn--sq-sm"
+            data-toggle="oh-modal-toggle"
+            data-target="#genericModal"
+            hx-get="{% url 'asset-assign-employee' pk=instance.id %}"
+            title="{% trans 'Assign / Change Employee' %}"
+            hx-target="#genericModalBody"
+            onclick="event.stopPropagation()"
+        >
+            <ion-icon name="person-add-outline"></ion-icon>
+        </a>
         {% if asset_under == 'asset_filter' %}
             <a
                 class="oh-btn oh-btn--light-bkg oh-btn--sq-sm"

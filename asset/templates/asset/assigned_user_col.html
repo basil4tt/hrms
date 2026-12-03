@@ -1,0 +1,25 @@
+{% load i18n %}
+{% if perms.asset.change_asset %}
+    <a
+        href="#"
+        data-toggle="oh-modal-toggle"
+        data-target="#genericModal"
+        hx-get="{% url 'asset-assign-employee' pk=instance.pk %}"
+        hx-target="#genericModalBody"
+        onclick="event.stopPropagation()"
+        title="{% trans 'Assign / Change Employee' %}"
+        class="inline-flex items-center gap-1 text-xs font-medium {% if assignee %}text-primary-600{% else %}text-gray-500{% endif %} hover:underline"
+    >
+        {% if assignee %}
+            {{ assignee.get_full_name }}
+        {% else %}
+            {% trans "Unassigned" %}
+        {% endif %}
+    </a>
+{% else %}
+    {% if assignee %}
+        {{ assignee.get_full_name }}
+    {% else %}
+        <span class="text-gray-400">{% trans "Unassigned" %}</span>
+    {% endif %}
+{% endif %}
