@@ -6,6 +6,12 @@ employee assignment support on Asset and AssetCategory.
 """
 
 from django.contrib import admin
+from django.contrib.admin import actions as admin_actions
+from django.contrib.admin.utils import NestedObjects, unquote
+from django.db import router
+from django.db.models import Q
+from django.template.response import TemplateResponse
+from django.utils.translation import gettext_lazy as _
 
 from asset.forms import sync_asset_employee_assignment
 
@@ -18,7 +24,27 @@ from .models import (
     AssetLot,
     AssetReport,
     AssetRequest,
+    force_delete_assets,
 )
+
+
+def _build_in_use_warning_context(assets):
+    """Build warning metadata for Django admin delete confirmation pages."""
+    warnings = []
+    for asset in assets:
+        if asset.has_active_usage() or asset.has_allocations():
+            warnings.append(
+                {
+                    "asset": asset,
+                    "in_use": asset.has_active_usage(),
+                    "assignees": asset.get_active_assignee_names(),
+                    "has_allocations": asset.has_allocations(),
+                }
+            )
+    return {
+        "in_use_warnings": warnings,
+        "in_use_count": sum(1 for item in warnings if item["in_use"]),
+    }
 
 
 @admin.register(AssetCategory)
@@ -75,6 +101,79 @@ class AssetAdmin(admin.ModelAdmin):
         "owner__email",
     )
     autocomplete_fields = ("owner", "asset_category_id", "parent_asset")
+    delete_confirmation_template = "admin/asset/asset/delete_confirmation.html"
+    delete_selected_confirmation_template = (
+        "admin/asset/asset/delete_selected_confirmation.html"
+    )
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if "delete_selected" in actions:
+            _, name, desc = actions["delete_selected"]
+            actions["delete_selected"] = (
+                self.delete_selected_assets,
+                name,
+                desc,
+            )
+        return actions
+
+    @staticmethod
+    def delete_selected_assets(modeladmin, request, queryset):
+        response = admin_actions.delete_selected(modeladmin, request, queryset)
+        if isinstance(response, TemplateResponse) and response.context_data is not None:
+            response.context_data.update(_build_in_use_warning_context(list(queryset)))
+        return response
+
+    def get_deleted_objects(self, objs, request):
+        to_delete, model_count, perms_needed, protected = super().get_deleted_objects(
+            objs, request
+        )
+        if protected and (request.user.is_superuser or self.has_delete_permission(request)):
+            asset_ids = [obj.pk for obj in objs]
+            using = router.db_for_write(Asset)
+            collector = NestedObjects(using=using, origin=objs)
+            collector.collect(objs)
+            linked_assignment_pks = set(
+                AssetAssignment.objects.filter(
+                    Q(asset_id_id__in=asset_ids)
+                    | Q(asset_item_id__asset_id_id__in=asset_ids)
+                ).values_list("pk", flat=True)
+            )
+            remaining_protected = [
+                obj
+                for obj in collector.protected
+                if not (
+                    isinstance(obj, AssetAssignment) and obj.pk in linked_assignment_pks
+                )
+            ]
+            if not remaining_protected:
+                protected = []
+                perms_needed.discard(AssetAssignment._meta.verbose_name)
+                if linked_assignment_pks:
+                    key = AssetAssignment._meta.verbose_name_plural
+                    model_count[key] = model_count.get(key, 0) + len(
+                        linked_assignment_pks
+                    )
+                    to_delete = list(to_delete) + [
+                        f"{AssetAssignment._meta.verbose_name}: {assignment}"
+                        for assignment in AssetAssignment.objects.filter(
+                            pk__in=linked_assignment_pks
+                        )
+                    ]
+        return to_delete, model_count, perms_needed, protected
+
+    def delete_view(self, request, object_id, extra_context=None):
+        obj = self.get_object(request, unquote(object_id))
+        context = dict(extra_context or {})
+        if obj is not None:
+            context.update(_build_in_use_warning_context([obj]))
+        return super().delete_view(request, object_id, extra_context=context)
+
+    def delete_model(self, request, obj):
+        force_delete_assets([obj])
+
+    def delete_queryset(self, request, queryset):
+        force_delete_assets(queryset)
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)

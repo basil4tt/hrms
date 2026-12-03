@@ -272,7 +272,7 @@ function clearSelectionsOnTabSwitch(viewRootId) {
     });
     $root.find(".list-table-row, .bulk-list-table-row").prop("checked", false);
     $root.find(".highlight-selected").removeClass("highlight-selected");
-    $root.find('[id^="unselect_"], [id^="bulk_udate_"], .hlv-export-trigger').addClass("d-none");
+    $root.find('[id^="unselect_"], [id^="bulk_udate_"], [id^="bulk_delete_"], .hlv-export-trigger').addClass("d-none");
     $root.find('[id^="select_"]').removeClass("d-none");
     $root.find('[id^="count_"]').text("0");
     $root.find('[class*="count_"]').filter(function () {
@@ -769,12 +769,12 @@ function reloadSelectedCount(targetElement, storeKey = "selectedInstances") {
     if (count) {
         targetElement.html(count);
         targetElement.parent().removeClass("d-none");
-        $(`#unselect_${id}, #export_${id}, #bulk_udate_${id}`).removeClass(
+        $(`#unselect_${id}, #export_${id}, #bulk_udate_${id}, #bulk_delete_${id}`).removeClass(
             "d-none"
         );
     } else {
         targetElement.parent().addClass("d-none");
-        $(`#unselect_${id}, #export_${id}, #bulk_udate_${id}`).addClass(
+        $(`#unselect_${id}, #export_${id}, #bulk_udate_${id}, #bulk_delete_${id}`).addClass(
             "d-none"
         );
     }
@@ -828,7 +828,7 @@ function resyncSelectButtons() {
         var total = parseInt($btn.attr("data-total-count"), 10) || 0;
         $btn.toggleClass("d-none", total > 0 && count >= total);
         if (count) {
-            $(`#unselect_${viewId}, #export_${viewId}, #bulk_udate_${viewId}`).removeClass("d-none");
+            $(`#unselect_${viewId}, #export_${viewId}, #bulk_udate_${viewId}, #bulk_delete_${viewId}`).removeClass("d-none");
             $(`#count_${viewId}`).html(count);
         }
     });

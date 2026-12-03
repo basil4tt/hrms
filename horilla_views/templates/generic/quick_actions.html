@@ -100,6 +100,19 @@
       </button>
     </form>
     {% endif %}
+    {% if bulk_delete_url %}
+      <div
+        id="bulk_delete_{{view_id}}"
+        class="oh-checkpoint-badge text-danger d-none quick-bulk-action js-bulk-delete-assets"
+        style="cursor: pointer;"
+        data-delete-url="{{ bulk_delete_url }}"
+        data-selected-key="{{ selected_instances_key_id }}"
+        data-view-id="{{ root_view_id|default:view_id }}"
+      >
+        <span class="label">{% trans "Delete" %}</span>
+        (<span class="count_{{view_id}}">0</span>)
+      </div>
+    {% endif %}
     {% include "generic/import_block.html" %}
     {% if filter_selected %}
     <div

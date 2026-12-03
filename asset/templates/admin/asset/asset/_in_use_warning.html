@@ -1,0 +1,34 @@
+{% load i18n %}
+{% if in_use_warnings %}
+<div style="margin: 12px 0 18px; padding: 14px 16px; border: 1px solid #fecaca; border-left: 5px solid #dc2626; background: #fef2f2; color: #7f1d1d; border-radius: 4px;">
+    <strong style="display: block; font-size: 14px; margin-bottom: 6px;">
+        {% if in_use_count %}
+            {% blocktranslate count counter=in_use_count %}
+                WARNING: {{ counter }} asset is currently IN USE!
+            {% plural %}
+                WARNING: {{ counter }} assets are currently IN USE!
+            {% endblocktranslate %}
+        {% else %}
+            {% translate "WARNING: Selected asset(s) have linked allocation records." %}
+        {% endif %}
+    </strong>
+    <p style="margin: 0 0 8px; font-size: 13px;">
+        {% translate "Proceeding will permanently delete these asset(s) and clear their allocation and service records:" %}
+    </p>
+    <ul style="margin: 0 0 0 18px; padding: 0; font-size: 13px;">
+        {% for item in in_use_warnings %}
+            <li>
+                <strong>{{ item.asset.asset_tracking_id }}</strong> — {{ item.asset.asset_name }}
+                {% if item.in_use %}
+                    <span style="color: #b91c1c; font-weight: 600;">[{% translate "In Use" %}]</span>
+                {% else %}
+                    <span style="color: #92400e;">[{% translate "Allocation History" %}]</span>
+                {% endif %}
+                {% if item.assignees %}
+                    ({% translate "Assigned to" %}: {{ item.assignees|join:", " }})
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}

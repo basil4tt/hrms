@@ -70,10 +70,11 @@
         {% if asset_under == 'asset_filter' %}
             <form
                 action="{% url 'asset-delete' instance.id %}?asset_list=asset_filter&{{request.GET.urlencode}}"
-                onsubmit="return confirm(`{% trans 'Do you want to delete this asset?'|escapejs %}`)"
+                onsubmit="return confirm(`{{ instance.delete_confirmation_message|escapejs }}`)"
                 method="post"
             >
                 {% csrf_token %}
+                <input type="hidden" name="confirm_in_use" value="true">
                 <button
                     class="oh-btn oh-btn--danger oh-btn--sq-sm"
                     onclick="event.stopPropagation()"
@@ -89,12 +90,18 @@
             </form>
         {% else %}
             <form
-                hx-confirm="{% trans 'Do you want to delete this asset?' %}"
+                class="js-asset-delete-form"
+                data-in-use="{{ instance.has_active_usage|yesno:'true,false' }}"
+                data-has-allocations="{{ instance.has_allocations|yesno:'true,false' }}"
+                data-confirm-message="{{ instance.delete_confirmation_message }}"
+                hx-confirm="{{ instance.delete_confirmation_message }}"
                 hx-post="{{instance.get_delete_url}}?{% if asset_under == 'asset_filter' %}asset_under=asset_filter&{% endif %}{{ request.GET.urlencode }}"
-                hx-target="#assetCategory{{instance.asset_category_id.id}}"
+                hx-target="this"
+                hx-swap="beforeend"
                 onclick="event.stopPropagation()"
             >
                 {% csrf_token %}
+                <input type="hidden" name="confirm_in_use" value="true">
                 <button
                     class="oh-btn oh-btn--danger oh-btn--sq-sm"
                     title="{% trans 'Delete' %}"

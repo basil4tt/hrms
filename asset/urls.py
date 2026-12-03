@@ -94,6 +94,7 @@ urlpatterns = [
         name="duplicate-asset",
     ),
     path("asset-delete/<int:asset_id>/", views.asset_delete, name="asset-delete"),
+    path("asset-bulk-delete/", views.asset_bulk_delete, name="asset-bulk-delete"),
     # path(
     #     "asset-information/<int:asset_id>/",
     #     views.asset_information,

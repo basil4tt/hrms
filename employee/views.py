@@ -108,6 +108,7 @@ from employee.methods.methods import (
     valid_import_file_headers,
 )
 from employee.models import (
+    DEFAULT_EMPLOYEE_PASSWORD,
     BonusPoint,
     Employee,
     EmployeeBankDetails,
@@ -133,7 +134,6 @@ from horilla.methods import dynamic_attr, get_horilla_model_class, handle_no_per
 from horilla.posted_ids import parse_posted_id_list
 from horilla.week import week_start
 from horilla_audit.models import AccountBlockUnblock, HistoryTrackingFields
-from horilla_auth.methods import generate_random_password
 from horilla_auth.models import HorillaUser
 from horilla_documents.forms import (
     DocumentForm,
@@ -2465,13 +2465,21 @@ def employee_bulk_archive(request):
     return with_bulk_result(JsonResponse({"message": "Success"}), done, failed)
 
 
+def _reset_employee_password_to_default(employee, default_password=DEFAULT_EMPLOYEE_PASSWORD):
+    """Reset one employee's linked user password to the portal default password."""
+    user = employee.employee_user_id
+    user.set_password(default_password)
+    user.is_new_employee = True
+    user.save()
+    return {"employee": employee, "password": default_password}
+
+
 @login_required
 @permission_required("employee.change_employee")
 def employee_reset_password_admin(request, emp_id):
     """
-    Generates a new random password for one employee and shows it once so
-    the admin can relay it manually -- the password is never emailed,
-    logged, or kept anywhere after this response.
+    Resets one employee's password to the default portal password
+    (`DEFAULT_EMPLOYEE_PASSWORD`) and shows it once in the result modal.
     """
     employee = get_object_or_404(Employee, id=emp_id)
     results = []
@@ -2489,11 +2497,7 @@ def employee_reset_password_admin(request, emp_id):
             ),
         )
     elif user:
-        new_password = generate_random_password()
-        user.set_password(new_password)
-        user.is_new_employee = True
-        user.save()
-        results.append({"employee": employee, "password": new_password})
+        results.append(_reset_employee_password_to_default(employee))
     return render(request, "employee/reset_password_result.html", {"results": results})
 
 
@@ -2502,8 +2506,8 @@ def employee_reset_password_admin(request, emp_id):
 @require_http_methods(["POST"])
 def employee_bulk_reset_password_admin(request):
     """
-    Generates a new random password for each selected employee and shows
-    them once -- same one-time-reveal contract as the individual action.
+    Resets each selected employee's password to the default portal password
+    (`DEFAULT_EMPLOYEE_PASSWORD`) and shows the results in the modal.
     """
     ids = json.loads(request.POST.get("ids", "[]"))
     employees = Employee.objects.filter(id__in=ids).select_related("employee_user_id")
@@ -2519,11 +2523,7 @@ def employee_bulk_reset_password_admin(request):
             # invalidate their own session immediately.
             skipped_self = True
             continue
-        new_password = generate_random_password()
-        user.set_password(new_password)
-        user.is_new_employee = True
-        user.save()
-        results.append({"employee": employee, "password": new_password})
+        results.append(_reset_employee_password_to_default(employee))
     if skipped_self:
         messages.warning(
             request,

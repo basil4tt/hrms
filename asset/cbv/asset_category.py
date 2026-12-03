@@ -458,6 +458,12 @@ class AssetCategoryListView(HorillaListView):
             )
         )
 
+    def get_context_data(self, **kwargs: Any):
+        context = super().get_context_data(**kwargs)
+        if self.request.user.has_perm("asset.delete_asset"):
+            context["bulk_delete_url"] = reverse("asset-bulk-delete")
+        return context
+
 
 @method_decorator(login_required, name="dispatch")
 @method_decorator(permission_required("asset.view_asset"), name="dispatch")
@@ -566,6 +572,19 @@ class AssetCategoryNav(HorillaNavView):
                         hx-get="{reverse('asset-export-excel')}"
                         hx-target="#objectCreateModalTarget"
                         style="cursor: pointer;"
+                    """,
+                }
+            )
+        if self.request.user.has_perm("asset.delete_asset"):
+            self.actions.append(
+                {
+                    "action": _("Bulk Delete"),
+                    "attrs": f"""
+                        class="oh-dropdown__link--danger js-bulk-delete-assets"
+                        data-action="delete"
+                        data-delete-url="{reverse('asset-bulk-delete')}"
+                        id="bulkDeleteAssets"
+                        style="cursor: pointer; color: #dc2626 !important;"
                     """,
                 }
             )

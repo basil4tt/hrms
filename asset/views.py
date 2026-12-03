@@ -24,6 +24,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import gettext_noop
+from django.views.decorators.http import require_http_methods
 
 from asset.filters import (
     AssetAllocationFilter,
@@ -59,6 +60,7 @@ from asset.models import (
     AssetServiceRequest,
     AssetServiceRequestNote,
     ReturnImages,
+    force_delete_assets,
 )
 from base.import_template_data import import_template_frame, write_import_xlsx
 from base.methods import (
@@ -89,13 +91,24 @@ from horilla_views.generic.cbv.views import HorillaFormView
 from notifications.signals import notify
 
 
-def asset_del(request, asset):
+def asset_del(request, asset, force=False):
     """
     Handle the deletion of an asset and provide message to the user.
+    When force=True, clears linked allocation history inside a transaction.
     """
     try:
-        asset.delete()
-        messages.success(request, _("Asset deleted successfully"))
+        if force:
+            deleted = force_delete_assets([asset])
+            if deleted:
+                messages.success(
+                    request,
+                    _("Asset and any linked allocation records deleted successfully"),
+                )
+            else:
+                messages.error(request, _("Asset could not be deleted."))
+        else:
+            asset.delete()
+            messages.success(request, _("Asset deleted successfully"))
     except ProtectedError:
         messages.error(request, _("You cannot delete this asset."))
 
@@ -348,24 +361,17 @@ def get_asset_items_hx(request):
 
 @login_required
 @permission_required(perm="asset.delete_asset")
+@require_http_methods(["POST"])
 def asset_delete(request, asset_id):
     """Delete the asset with the given id.
-    If the asset is currently in use, display an info message and
-    redirect to the asset list.
-    Otherwise, delete the asset and display a success message.
-    Args:
-        request: HttpRequest object representing the current request.
-        asset_id: int representing the id of the asset to be deleted.
-    Returns:
-        If the asset is currently in use or the asset list filter is
-        applied, render the asset list template
-        with the corresponding context.
-        Otherwise, redirect to the asset list view for the asset
-        category of the deleted asset.
+    If the asset is currently in use or has allocations, require explicit
+    confirmation (`confirm_in_use=true`) before deleting both the asset and
+    its allocation records.
     """
 
     request_copy = request.GET.copy()
     request_copy.pop("requests_ids", None)
+    request_copy.pop("confirm_in_use", None)
     previous_data = request_copy.urlencode()
     try:
         asset = Asset.objects.get(id=asset_id)
@@ -374,93 +380,191 @@ def asset_delete(request, asset_id):
         return HorillaFormView.HttpResponse()
     asset_cat_id = asset.asset_category_id.id
     is_hx_request = bool(request.headers.get("HX-Request"))
+    hx_target = request.META.get("HTTP_HX_TARGET", "")
+    is_legacy_cat_target = hx_target.startswith("assetCategory") and hx_target != "assetCategoryList"
     asset_list_filter = request.GET.get("asset_list")
-    asset_allocation = AssetAssignment.objects.filter(asset_id=asset).first()
-    active_assignments = AssetAssignment.objects.filter(
-        asset_id=asset, return_date__isnull=True
-    ).exists()
+    confirm_in_use = (
+        request.POST.get("confirm_in_use") or request.GET.get("confirm_in_use") or ""
+    ).strip().lower() in {"1", "true", "yes"}
+    requires_in_use_confirm = asset.has_active_usage() or asset.has_allocations()
+
+    def _perform_delete_or_warn():
+        if requires_in_use_confirm and not confirm_in_use:
+            messages.warning(request, asset.delete_confirmation_message())
+            return False
+        asset_del(request, asset, force=requires_in_use_confirm)
+        return True
+
     if asset_list_filter:
-        # if the asset deleted is from the filtered list of asset
-        asset_under = "asset_filter"
-        assets = Asset.objects.all()
-        previous_data = request.GET.urlencode()
-        asset_filtered = AssetFilter(request.GET, queryset=assets)
-        filtered_assets = asset_filtered.qs
-        paginator = Paginator(filtered_assets, get_pagination())
-        page_number = request.GET.get("page")
-        page_obj = paginator.get_page(page_number)
-        context = {
-            "assets": page_obj,
-            "pg": previous_data,
-            "asset_category_id": asset.asset_category_id.id,
-            "asset_under": asset_under,
-        }
-        if active_assignments:
-            messages.info(request, _("Asset is in use"))
-        elif asset_allocation:
-            messages.error(request, _("Asset is used in allocation!."))
-        else:
-            asset_del(request, asset)
+        _perform_delete_or_warn()
         return HorillaFormView.HttpResponse()
 
     instances_ids = request.GET.get("requests_ids", "[]")
     instances_list = eval_validate(instances_ids)
 
-    # For category-row HTMX deletes, refresh the same accordion container instead of
-    # redirecting to detail pages. This keeps the table in sync immediately.
-    if is_hx_request and request.META.get("HTTP_HX_TARGET") != "genericModalBody":
-        if active_assignments:
-            messages.info(request, _("Asset is in use"))
-            return asset_list(request, asset_cat_id)
-        if asset_allocation:
-            messages.error(request, _("Asset is used in allocation!."))
-            return asset_list(request, asset_cat_id)
-        asset_del(request, asset)
+    # For legacy per-category accordion HTMX deletes, refresh that accordion container.
+    if is_hx_request and is_legacy_cat_target:
+        _perform_delete_or_warn()
         return asset_list(request, asset_cat_id)
-    if active_assignments:
-        messages.info(request, _("Asset is in use"))
-        return redirect(
-            f"/asset/asset-information/{asset.id}/?{previous_data}&requests_ids={instances_list}&asset_info=true"
-        )
-    elif asset_allocation:
-        messages.error(request, _("Asset is used in allocation!."))
-        return redirect(
-            f"/asset/asset-information/{asset.id}/?{previous_data}&requests_ids={instances_list}&asset_info=true"
-        )
-    else:
-        asset_del(request, asset)
 
-        if request.GET.get("instance_ids"):
-            instances_ids = request.GET.get("instance_ids")
-            instances_list = json.loads(instances_ids)
-            if asset_id in instances_list:
-                instances_list.remove(asset_id)
-            if not instances_list:
-                return HorillaFormView.HttpResponse()
-            previous_instance, next_instance = closest_numbers(
-                json.loads(instances_ids), asset_id
-            )
-            return redirect(
-                f"/asset/asset-information/{next_instance}/?{previous_data}&instance_ids={instances_list}&asset_info=true"
-            )
-
-        if len(eval_validate(instances_ids)) <= 1:
+    deleted = _perform_delete_or_warn()
+    if not deleted:
+        if is_hx_request:
             return HorillaFormView.HttpResponse()
+        return redirect(
+            f"/asset/asset-information/{asset.id}/?{previous_data}&requests_ids={instances_list}&asset_info=true"
+        )
 
-        if Asset.find(asset.id):
-            return redirect(
-                f"/asset/asset-information/{asset.id}/?{previous_data}&requests_ids={instances_list}&asset_info=true"
-            )
-        else:
-            instances_ids = request.GET.get("requests_ids")
+    if is_hx_request and hx_target not in {"genericModalBody", "objectDetailsModalTarget"}:
+        return HorillaFormView.HttpResponse()
+
+    if request.GET.get("instance_ids"):
+        instances_ids = request.GET.get("instance_ids")
+        try:
             instances_list = json.loads(instances_ids)
-            if asset_id in instances_list:
-                instances_list.remove(asset_id)
+        except (TypeError, ValueError):
+            instances_list = []
+        if asset_id in instances_list:
+            instances_list.remove(asset_id)
+        if not instances_list:
+            return HorillaFormView.HttpResponse()
+        previous_instance, next_instance = closest_numbers(
+            json.loads(instances_ids), asset_id
+        )
+        response = redirect(
+            f"/asset/asset-information/{next_instance}/?{previous_data}&instance_ids={instances_list}&asset_info=true"
+        )
+        response["HX-Trigger"] = "assetListRefresh"
+        return response
+
+    if len(eval_validate(instances_ids)) <= 1:
+        return HorillaFormView.HttpResponse()
+
+    if Asset.find(asset.id):
+        return redirect(
+            f"/asset/asset-information/{asset.id}/?{previous_data}&requests_ids={instances_list}&asset_info=true"
+        )
+    instances_ids = request.GET.get("requests_ids")
+    instances_list = json.loads(instances_ids)
+    if asset_id in instances_list:
+        instances_list.remove(asset_id)
     previous_instance, next_instance = closest_numbers(
         json.loads(instances_ids), asset_id
     )
-    return redirect(
+    response = redirect(
         f"/asset/asset-information/{next_instance}/?{previous_data}&requests_ids={instances_list}&asset_info=true"
+    )
+    response["HX-Trigger"] = "assetListRefresh"
+    return response
+
+
+@login_required
+@permission_required(perm="asset.delete_asset")
+@require_http_methods(["POST"])
+def asset_bulk_delete(request):
+    """
+    Preview or execute bulk deletion of selected Asset records.
+
+    When `preview=1` is passed, inspects selected assets without deleting
+    them and returns details about any In-Use or previously allocated assets
+    so the UI can display an explicit warning confirmation dialog first.
+    """
+    raw_ids = request.POST.get("ids", "[]")
+    try:
+        parsed_ids = json.loads(raw_ids) if isinstance(raw_ids, str) else raw_ids
+    except (TypeError, ValueError):
+        parsed_ids = [part.strip() for part in str(raw_ids).split(",") if part.strip()]
+
+    clean_ids = []
+    seen = set()
+    for item in parsed_ids or []:
+        try:
+            pk = int(item)
+        except (TypeError, ValueError):
+            continue
+        if pk not in seen:
+            seen.add(pk)
+            clean_ids.append(pk)
+
+    assets = list(
+        Asset.objects.filter(id__in=clean_ids)
+        .select_related("owner")
+        .prefetch_related("assetassignment_set__assigned_to_employee_id")
+    )
+
+    in_use_assets = []
+    allocated_only_assets = []
+    for asset in assets:
+        if asset.has_active_usage():
+            in_use_assets.append(
+                {
+                    "id": asset.pk,
+                    "tracking_id": asset.asset_tracking_id,
+                    "name": asset.asset_name,
+                    "assignees": asset.get_active_assignee_names(),
+                }
+            )
+        elif asset.has_allocations():
+            allocated_only_assets.append(
+                {
+                    "id": asset.pk,
+                    "tracking_id": asset.asset_tracking_id,
+                    "name": asset.asset_name,
+                }
+            )
+
+    if (request.POST.get("preview") or "").strip().lower() in {"1", "true", "yes"}:
+        return JsonResponse(
+            {
+                "total": len(assets),
+                "in_use_count": len(in_use_assets),
+                "allocated_only_count": len(allocated_only_assets),
+                "in_use_assets": in_use_assets,
+                "allocated_only_assets": allocated_only_assets,
+            }
+        )
+
+    confirm_in_use = (
+        request.POST.get("confirm_in_use") or ""
+    ).strip().lower() in {"1", "true", "yes"}
+
+    to_delete = []
+    failed = max(len(clean_ids) - len(assets), 0)
+    in_use_ids = {item["id"] for item in in_use_assets}
+    allocated_ids = {item["id"] for item in allocated_only_assets}
+    blocked_in_use = []
+
+    for asset in assets:
+        if (asset.pk in in_use_ids or asset.pk in allocated_ids) and not confirm_in_use:
+            failed += 1
+            blocked_in_use.append(asset.pk)
+            continue
+        to_delete.append(asset)
+
+    deleted = 0
+    in_use_deleted = 0
+    if to_delete:
+        try:
+            deleted = force_delete_assets(to_delete)
+            in_use_deleted = sum(1 for a in to_delete if a.pk in in_use_ids)
+        except ProtectedError:
+            for asset in to_delete:
+                try:
+                    count = force_delete_assets([asset])
+                    deleted += count
+                    if count and asset.pk in in_use_ids:
+                        in_use_deleted += 1
+                except ProtectedError:
+                    failed += 1
+
+    return JsonResponse(
+        {
+            "message": "Success",
+            "deleted": deleted,
+            "failed": failed,
+            "in_use_deleted": in_use_deleted,
+            "requires_confirmation": bool(blocked_in_use and not confirm_in_use),
+        }
     )
 
 

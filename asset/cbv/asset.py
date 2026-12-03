@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 
@@ -68,6 +69,8 @@ class AssetListView(HorillaListView):
         # Nested under asset-category accordion — keep the toolbar tight.
         context["margin_class"] = "ml-0 mr-0"
         context["asset_category_id"] = self.kwargs.get("cat_id")
+        if self.request.user.has_perm("asset.delete_asset"):
+            context["bulk_delete_url"] = reverse("asset-bulk-delete")
         return context
 
     def get_queryset(self, queryset=None, filtered=False, *args, **kwargs):

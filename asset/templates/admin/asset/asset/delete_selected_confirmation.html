@@ -1,0 +1,5 @@
+{% extends "admin/delete_selected_confirmation.html" %}
+{% block content %}
+    {% include "admin/asset/asset/_in_use_warning.html" %}
+    {{ block.super }}
+{% endblock %}

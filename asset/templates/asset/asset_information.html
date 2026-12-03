@@ -287,13 +287,17 @@
                     {% endif %}
                     {% if perms.asset.delete_asset %}
                         <form
-                            hx-confirm="{% trans 'Do you want to delete this asset?' %}"
+                            class="js-asset-delete-form w-100"
+                            data-in-use="{{ asset.has_active_usage|yesno:'true,false' }}"
+                            data-has-allocations="{{ asset.has_allocations|yesno:'true,false' }}"
+                            data-confirm-message="{{ asset.delete_confirmation_message }}"
+                            hx-confirm="{{ asset.delete_confirmation_message }}"
                             hx-post="{% url 'asset-delete' asset.id %}?{{pg}}&requests_ids={{requests_ids}}"
-                            hx-target="#objectDetailsModalTarget"
+                            hx-target="#genericModalBody"
                             onclick="event.stopPropagation()"
-                            class="w-100"
                         >
                             {% csrf_token %}
+                            <input type="hidden" name="confirm_in_use" value="true">
                             <button type="submit" class="oh-btn oh-btn--danger w-100" data-action="delete">
                                 <ion-icon
                                     name="trash-outline"

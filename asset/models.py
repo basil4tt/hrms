@@ -6,7 +6,7 @@ within an Asset Management System.
 """
 
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -403,6 +403,55 @@ class Asset(HorillaModel):
         """
         url = reverse_lazy("asset-delete", kwargs={"asset_id": self.pk})
         return url
+
+    def has_active_usage(self):
+        """Return True if this asset is currently marked In Use or assigned to an employee."""
+        return bool(
+            self.asset_status == "In use"
+            or self.owner_id is not None
+            or self.assetassignment_set.filter(return_date__isnull=True).exists()
+        )
+
+    def has_allocations(self):
+        """Return True if this asset has any AssetAssignment records."""
+        return self.assetassignment_set.exists()
+
+    def get_active_assignee_names(self):
+        """Return distinct full names of employees currently holding this asset."""
+        names = []
+        seen = set()
+        if self.owner_id:
+            owner_name = str(self.owner)
+            names.append(owner_name)
+            seen.add(self.owner_id)
+        for emp in self.current_assignees():
+            if emp.pk not in seen:
+                names.append(str(emp))
+                seen.add(emp.pk)
+        return names
+
+    def delete_confirmation_message(self):
+        """Build an explicit warning prompt when deleting an in-use or allocated asset."""
+        if self.has_active_usage():
+            assignees = ", ".join(self.get_active_assignee_names())
+            if assignees:
+                return _(
+                    "WARNING: This asset is currently IN USE (Assigned to: %(assignees)s). "
+                    "Deleting it will permanently remove the asset and its allocation history. "
+                    "Do you want to delete it?"
+                ) % {"assignees": assignees}
+            return _(
+                "WARNING: This asset is currently marked IN USE. "
+                "Deleting it will permanently remove the asset and any allocation history. "
+                "Do you want to delete it?"
+            )
+        if self.has_allocations():
+            return _(
+                "WARNING: This asset has allocation history. "
+                "Deleting it will permanently remove the asset and its allocation records. "
+                "Do you want to delete it?"
+            )
+        return _("Do you want to delete this asset?")
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -921,6 +970,23 @@ class AssetAssignment(HorillaModel):
             url,
             _("Reassign"),
         )
+
+
+def force_delete_assets(assets):
+    """Permanently delete assets along with any protected AssetAssignment records."""
+    asset_ids = [
+        asset.pk if hasattr(asset, "pk") else asset for asset in assets
+    ]
+    asset_ids = [pk for pk in asset_ids if pk is not None]
+    if not asset_ids:
+        return 0
+    with transaction.atomic():
+        AssetAssignment.objects.filter(
+            Q(asset_id_id__in=asset_ids)
+            | Q(asset_item_id__asset_id_id__in=asset_ids)
+        ).delete()
+        _, deleted_map = Asset.objects.filter(id__in=asset_ids).delete()
+    return deleted_map.get(Asset._meta.label, 0)
 
 
 class AssetRequest(HorillaModel):
