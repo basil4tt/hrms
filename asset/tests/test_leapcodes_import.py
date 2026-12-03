@@ -472,13 +472,106 @@ class ImportLeapcodesAssetsCommandTests(TestCase):
 
     def test_horilla_ui_export_excel_imports_cleanly(self):
         import pandas as pd
-        from asset.views import ASSET_IMPORT_COLUMNS, spreadsheetml_asset_import
+        from asset.views import (
+            ASSET_EXPORT_COLUMNS,
+            ASSET_IMPORT_COLUMNS,
+            spreadsheetml_asset_import,
+        )
 
         xlsx_path = Path(settings.BASE_DIR) / "leapcodes_assets_horilla_import.xlsx"
         self.assertTrue(xlsx_path.exists())
         df = pd.read_excel(xlsx_path)
-        self.assertEqual(list(df.columns), ASSET_IMPORT_COLUMNS)
+        for col in ASSET_IMPORT_COLUMNS:
+            self.assertIn(col, df.columns)
+        self.assertEqual(
+            list(df.columns), [heading for _field, heading in ASSET_EXPORT_COLUMNS]
+        )
         created_count, error_rows = spreadsheetml_asset_import(df)
         self.assertEqual(error_rows, [])
         self.assertEqual(created_count, 115)
         self.assertEqual(Asset.objects.count(), 115)
+        laptop = Asset.objects.get(asset_tracking_id="LC/LENOVO/LAP/DEV/001/2026-27")
+        self.assertEqual(laptop.brand, "Lenovo")
+        self.assertEqual(laptop.serial_number, "PF54XLC5")
+        mouse = Asset.objects.get(asset_tracking_id="LC-MOU-DEV-001-2026")
+        self.assertEqual(mouse.parent_asset, laptop)
+
+    def test_asset_export_endpoint_includes_all_details_and_reimports(self):
+        import pandas as pd
+        from asset.views import ASSET_EXPORT_COLUMNS, spreadsheetml_asset_import
+
+        dept = Department.objects.create(department="Engineering")
+        cat = AssetCategory.objects.create(asset_category_name="Laptop")
+        lot = AssetLot.objects.create(lot_number="LOT-EXPORT")
+        parent = Asset.objects.create(
+            asset_name="Export Laptop",
+            asset_tracking_id="LC/EXP/001",
+            secondary_asset_id="LC/EXP/001/B",
+            asset_category_id=cat,
+            asset_lot_number_id=lot,
+            asset_purchase_date="2026-04-01",
+            asset_purchase_cost="65000",
+            brand="Lenovo",
+            model_name="ThinkPad",
+            serial_number="SN-EXP-001",
+            processor="i7-1365U",
+            ram="16 GB",
+            graphics_card="Iris Xe",
+            storage="512 GB",
+            operating_system="Windows 11 Pro",
+            os_activation="Activated",
+            department=dept,
+            location="Leapcodes Office",
+            quantity=1,
+            is_bulk=False,
+            owner=self.akhil,
+        )
+        Asset.objects.create(
+            asset_name="Export Mouse",
+            asset_tracking_id="LC/EXP/MOU/001",
+            asset_category_id=cat,
+            asset_lot_number_id=lot,
+            asset_purchase_date="2026-04-01",
+            asset_purchase_cost="500",
+            parent_asset=parent,
+            owner=self.akhil,
+            quantity=2,
+            is_bulk=True,
+        )
+
+        admin_user = make_employee(
+            company=self.company,
+            email="exp-admin@leapcodes.com",
+            first_name="Exp",
+            last_name="Admin",
+            user=make_user("exp-admin", password="pw", is_superuser=True),
+        ).employee_user_id
+        self.client.force_login(admin_user)
+
+        resp = self.client.post(reverse("asset-export-excel"), {"ids": "[]"})
+        self.assertEqual(resp.status_code, 200)
+        df = pd.read_excel(io.BytesIO(resp.content))
+        expected_headers = [heading for _f, heading in ASSET_EXPORT_COLUMNS]
+        self.assertEqual(list(df.columns), expected_headers)
+        row = df[df["Serial No."] == "LC/EXP/001"].iloc[0]
+        self.assertEqual(row["Company / Brand"], "Lenovo")
+        self.assertEqual(row["Processor"], "i7-1365U")
+        self.assertEqual(row["Assigned To"], "Akhil Sudhir")
+        self.assertEqual(row["Department"], "Engineering")
+
+        # Wipe and re-import via spreadsheetml_asset_import -> all details restored
+        Asset.objects.all().delete()
+        # Sort so parent appears before child just like export script
+        df = df.sort_values(by="Parent Asset", na_position="first")
+        created_count, error_rows = spreadsheetml_asset_import(df)
+        self.assertEqual(error_rows, [])
+        self.assertEqual(created_count, 2)
+        restored = Asset.objects.get(asset_tracking_id="LC/EXP/001")
+        self.assertEqual(restored.brand, "Lenovo")
+        self.assertEqual(restored.processor, "i7-1365U")
+        self.assertEqual(restored.owner, self.akhil)
+        self.assertEqual(restored.department.department, "Engineering")
+        restored_child = Asset.objects.get(asset_tracking_id="LC/EXP/MOU/001")
+        self.assertEqual(restored_child.parent_asset, restored)
+        self.assertTrue(restored_child.is_bulk)
+        self.assertEqual(restored_child.quantity, 2)

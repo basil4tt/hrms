@@ -72,7 +72,7 @@ from base.methods import (
     paginator_qry,
     sortby,
 )
-from base.models import Company
+from base.models import Company, Department
 from employee.models import Employee, EmployeeWorkInformation
 from horilla import settings
 from horilla.decorators import (
@@ -1402,6 +1402,10 @@ def spreadsheetml_asset_import(dataframe):
     """
     created_count = 0
     error_rows = []
+    if "Parent Asset" in dataframe.columns:
+        dataframe = dataframe.sort_values(
+            by="Parent Asset", na_position="first", kind="mergesort"
+        )
     for _index, row in dataframe.iterrows():
         try:
             with transaction.atomic():
@@ -1430,20 +1434,74 @@ def _friendly_import_error(exception):
     return message
 
 
+def _clean_import_str(val):
+    val = convert_nan(val)
+    if val is None:
+        return None
+    text = str(val).strip()
+    return text or None
+
+
+def _resolve_import_employee(value):
+    text = _clean_import_str(value)
+    if not text or text.lower() in {"unassigned", "leapcodes", "na", "n/a", "-"}:
+        return None
+    emp = Employee.objects.filter(
+        email__iexact=text
+    ).first() or Employee.objects.filter(employee_work_info__email__iexact=text).first()
+    if emp:
+        return emp
+    lowered = text.lower()
+    for candidate in Employee.objects.all():
+        if candidate.get_full_name().strip().lower() == lowered:
+            return candidate
+    return None
+
+
 def _import_asset_row(row):
     asset_name = convert_nan(row["Asset name"])
     asset_description = convert_nan(row["Description"])
     asset_tracking_id = convert_nan(row["Serial No."])
     purchase_date = convert_nan(row["Purchase date"])
+    if purchase_date is not None and not isinstance(purchase_date, date):
+        purchase_date = pd.to_datetime(purchase_date).date()
     purchase_cost = convert_nan(row["Purchase cost"])
     category_name = convert_nan(row["Category"])
     lot_number = convert_nan(row["Batch number"])
-    status = convert_nan(row["Status"])
+    status = convert_nan(row["Status"]) or "Available"
 
     asset_category, _created = AssetCategory.objects.get_or_create(
         asset_category_name=category_name
     )
     asset_lot_number, _created = AssetLot.objects.get_or_create(lot_number=lot_number)
+
+    dept_name = _clean_import_str(row.get("Department"))
+    department = (
+        Department.objects.get_or_create(department=dept_name)[0]
+        if dept_name
+        else None
+    )
+    parent_tracking = _clean_import_str(row.get("Parent Asset"))
+    parent_asset = (
+        Asset.objects.filter(asset_tracking_id=parent_tracking).first()
+        if parent_tracking
+        else None
+    )
+    raw_qty = convert_nan(row.get("Quantity"))
+    try:
+        quantity = max(int(float(raw_qty)), 1) if raw_qty is not None else 1
+    except (TypeError, ValueError):
+        quantity = 1
+    raw_bulk = convert_nan(row.get("Bulk Stock"))
+    is_bulk = (
+        str(raw_bulk).strip().lower() in {"true", "1", "yes"}
+        if raw_bulk is not None
+        else quantity > 1
+    )
+    os_act = _clean_import_str(row.get("OS Activation")) or "N/A"
+    if os_act not in {"Activated", "Not Activated", "N/A"}:
+        os_act = "N/A"
+
     asset = Asset(
         asset_name=asset_name,
         asset_description=asset_description,
@@ -1453,8 +1511,26 @@ def _import_asset_row(row):
         asset_category_id=asset_category,
         asset_status=status,
         asset_lot_number_id=asset_lot_number,
+        secondary_asset_id=_clean_import_str(row.get("Secondary Asset ID")),
+        serial_number=_clean_import_str(row.get("Serial Number")),
+        brand=_clean_import_str(row.get("Company / Brand")),
+        model_name=_clean_import_str(row.get("Model")),
+        processor=_clean_import_str(row.get("Processor")),
+        ram=_clean_import_str(row.get("RAM")),
+        graphics_card=_clean_import_str(row.get("Graphics Card")),
+        storage=_clean_import_str(row.get("Hard Disc / SSD")),
+        operating_system=_clean_import_str(row.get("Operating System")),
+        os_activation=os_act,
+        department=department,
+        location=_clean_import_str(row.get("Location")) or "Leapcodes Office",
+        quantity=quantity,
+        is_bulk=is_bulk,
+        parent_asset=parent_asset,
     )
     asset.save()
+    employee = _resolve_import_employee(row.get("Assigned To"))
+    if employee is not None:
+        sync_asset_employee_assignment(asset, employee)
 
 
 def handle_asset_import_errors(error_rows):
@@ -1564,12 +1640,52 @@ ASSET_EXPORT_COLUMNS = [
     ("asset_name", "Asset name"),
     ("asset_description", "Description"),
     ("asset_tracking_id", "Serial No."),
+    ("secondary_asset_id", "Secondary Asset ID"),
+    ("serial_number", "Serial Number"),
+    ("brand", "Company / Brand"),
+    ("model_name", "Model"),
+    ("processor", "Processor"),
+    ("ram", "RAM"),
+    ("graphics_card", "Graphics Card"),
+    ("storage", "Hard Disc / SSD"),
+    ("operating_system", "Operating System"),
+    ("os_activation", "OS Activation"),
+    ("department", "Department"),
+    ("location", "Location"),
+    ("quantity", "Quantity"),
+    ("is_bulk", "Bulk Stock"),
+    ("parent_asset", "Parent Asset"),
+    ("owner", "Assigned To"),
     ("asset_purchase_date", "Purchase date"),
     ("asset_purchase_cost", "Purchase cost"),
     ("asset_category_id", "Category"),
     ("asset_status", "Status"),
     ("asset_lot_number_id", "Batch number"),
 ]
+
+
+def _serialize_asset_export_value(asset, field, date_format_str):
+    """Return a primitive Excel-safe cell value for an Asset export field."""
+    if field == "owner":
+        assignee = asset.owner or asset.current_assignees().first()
+        return assignee.get_full_name().strip() if assignee else None
+    if field == "parent_asset":
+        return asset.parent_asset.asset_tracking_id if asset.parent_asset else None
+    if field == "department":
+        return asset.department.department if asset.department else None
+    if field == "asset_category_id":
+        return (
+            asset.asset_category_id.asset_category_name
+            if asset.asset_category_id
+            else None
+        )
+    if field == "asset_lot_number_id":
+        return asset.asset_lot_number_id.lot_number if asset.asset_lot_number_id else None
+
+    value = getattr(asset, field)
+    if isinstance(value, date):
+        return value.strftime(date_format_str)
+    return value
 
 
 @login_required
@@ -1583,7 +1699,13 @@ def asset_export_excel(request):
 
     asset_export_filter = AssetExportFilter(request.GET, queryset=Asset.objects.all())
     if request.method == "POST":
-        queryset_all = Asset.objects.all()
+        queryset_all = Asset.objects.select_related(
+            "asset_category_id",
+            "asset_lot_number_id",
+            "department",
+            "owner",
+            "parent_asset",
+        ).all()
         if not queryset_all:
             messages.warning(request, _("There are no assets to export."))
             return redirect("asset-category-view")  # or some other URL
@@ -1598,77 +1720,24 @@ def asset_export_excel(request):
             messages.warning(request, _("There are no assets to export."))
             return redirect("asset-category-view")
 
-        # Convert the queryset to a Pandas DataFrame
-        data = {
-            "asset_name": [],
-            "asset_description": [],
-            "asset_tracking_id": [],
-            "asset_purchase_date": [],
-            "asset_purchase_cost": [],
-            "asset_category_id": [],
-            "asset_status": [],
-            "asset_lot_number_id": [],
-        }
+        date_format = "MMM. D, YYYY"
+        emp = getattr(request.user, "employee_get", None)
+        if emp is not None:
+            work_info = EmployeeWorkInformation.objects.filter(employee_id=emp).select_related("company_id").first()
+            if work_info and work_info.company_id and work_info.company_id.date_format:
+                date_format = work_info.company_id.date_format
+        date_format_str = settings.HORILLA_DATE_FORMATS.get(date_format, "%Y-%m-%d")
 
-        fields_to_check = [
-            "asset_name",
-            "asset_description",
-            "asset_tracking_id",
-            "asset_purchase_date",
-            "asset_purchase_cost",
-            "asset_category_id",
-            "asset_status",
-            "asset_lot_number_id",
-        ]
+        fields_to_check = [field for field, _heading in ASSET_EXPORT_COLUMNS]
+        data = {field: [] for field in fields_to_check}
 
         for asset in queryset:
             for field in fields_to_check:
-                # Get the value of the field for the current asset
-                value = getattr(asset, field)
+                data[field].append(
+                    _serialize_asset_export_value(asset, field, date_format_str)
+                )
 
-                if isinstance(value, date):
-                    user = request.user
-                    emp = user.employee_get
-
-                    # Taking the company_name of the user
-                    info = EmployeeWorkInformation.objects.filter(employee_id=emp)
-                    if info.exists():
-                        for i in info:
-                            employee_company = i.company_id
-                        company_name = Company.objects.filter(company=employee_company)
-                        emp_company = company_name.first()
-
-                        # Access the date_format attribute directly
-                        date_format = (
-                            emp_company.date_format if emp_company else "MMM. D, YYYY"
-                        )
-                    else:
-                        date_format = "MMM. D, YYYY"
-
-                    # Convert the string to a datetime.date object
-                    start_date = datetime.strptime(str(value), "%Y-%m-%d").date()
-
-                    # The formatted date for each format
-                    for (
-                        format_name,
-                        format_string,
-                    ) in settings.HORILLA_DATE_FORMATS.items():
-                        if format_name == date_format:
-                            value = start_date.strftime(format_string)
-
-                # Append the value if it exists, or append None if it's None
-                data[field].append(value if value is not None else None)
-
-        # Fill any missing values with None
-        for key in data:
-            data[key] = data[key] + [None] * (len(queryset) - len(data[key]))
-
-        # Convert the data dictionary to a Pandas DataFrame
-        dataframe = pd.DataFrame(data)
-
-        # Convert any date fields to the desired format
-        # Rename the columns as needed
-        dataframe = dataframe.rename(columns=dict(ASSET_EXPORT_COLUMNS))
+        dataframe = pd.DataFrame(data).rename(columns=dict(ASSET_EXPORT_COLUMNS))
 
         chosen = request.POST.getlist("selected_fields")
         columns_map = dict(ASSET_EXPORT_COLUMNS)
@@ -1677,7 +1746,6 @@ def asset_export_excel(request):
         ]
         dataframe = dataframe[headings]
 
-        # Write the DataFrame to an Excel file
         response = HttpResponse(content_type="application/vnd.ms-excel")
         response["Content-Disposition"] = 'attachment; filename="assets.xlsx"'
         dataframe.to_excel(response, index=False)
