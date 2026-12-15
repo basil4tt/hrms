@@ -1,0 +1,673 @@
+{% extends "index.html" %}
+{% load static i18n %}
+
+{% block content %}
+<style>
+    .dt-shell {
+        min-height: calc(100vh - 80px);
+        margin: -24px;
+        padding: 24px;
+        background: #f8fafc;
+    }
+    .dark .dt-shell {
+        background: #0f172a;
+    }
+    .dt-container {
+        max-width: 920px;
+        margin: 0 auto;
+    }
+    .dt-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+    .dt-title {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+    }
+    .dt-subtitle {
+        margin-top: 3px;
+        font-size: 13px;
+        opacity: 0.65;
+    }
+    .dt-date-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+    .dt-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border: 1px solid rgba(128, 128, 128, 0.22);
+        border-radius: 8px;
+        background: #ffffff;
+        color: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .dark .dt-btn {
+        background: #1e293b;
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+    .dt-btn:hover {
+        border-color: var(--primary-600, #e54f38);
+        color: var(--primary-600, #e54f38);
+    }
+    .dt-btn--primary {
+        border-color: var(--primary-600, #e54f38);
+        background: var(--primary-600, #e54f38);
+        color: #ffffff;
+    }
+    .dt-btn--primary:hover {
+        opacity: 0.92;
+        color: #ffffff;
+    }
+    .dt-date-input {
+        padding: 6px 10px;
+        border: 1px solid rgba(128, 128, 128, 0.22);
+        border-radius: 8px;
+        background: #ffffff;
+        color: inherit;
+        font-size: 13px;
+    }
+    .dark .dt-date-input {
+        background: #1e293b;
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+    .dt-card {
+        border: 1px solid rgba(128, 128, 128, 0.14);
+        border-radius: 14px;
+        background: #ffffff;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+        margin-bottom: 16px;
+        overflow: hidden;
+    }
+    .dark .dt-card {
+        background: #1e293b;
+        border-color: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+    }
+    .dt-card__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .dt-progress-pill {
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(99, 102, 241, 0.12);
+        color: #4f46e5;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .dark .dt-progress-pill {
+        background: rgba(129, 140, 248, 0.18);
+        color: #a5b4fc;
+    }
+    .dt-add-form {
+        padding: 16px 18px;
+        display: grid;
+        grid-template-columns: 1fr 130px auto;
+        gap: 10px;
+        align-items: center;
+    }
+    .dt-add-notes {
+        grid-column: 1 / -1;
+    }
+    @media (max-width: 640px) {
+        .dt-add-form {
+            grid-template-columns: 1fr;
+        }
+    }
+    .dt-input,
+    .dt-select,
+    .dt-textarea {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid rgba(128, 128, 128, 0.22);
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        font-size: 13px;
+        outline: none;
+    }
+    .dt-input:focus,
+    .dt-select:focus,
+    .dt-textarea:focus {
+        border-color: var(--primary-600, #e54f38);
+    }
+    .dark .dt-select option {
+        background: #1e293b;
+        color: #f8fafc;
+    }
+    .dt-banner {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: rgba(245, 158, 11, 0.12);
+        color: #b45309;
+        font-size: 13px;
+        font-weight: 500;
+    }
+    .dark .dt-banner {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fcd34d;
+    }
+    .dt-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    .dt-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 18px;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.08);
+        transition: background 0.12s ease;
+    }
+    .dt-item:last-child {
+        border-bottom: none;
+    }
+    .dt-item:hover {
+        background: rgba(128, 128, 128, 0.04);
+    }
+    .dt-checkbox {
+        width: 18px;
+        height: 18px;
+        margin-top: 2px;
+        accent-color: var(--primary-600, #e54f38);
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    .dt-item__body {
+        flex: 1;
+        min-width: 0;
+    }
+    .dt-item__top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+    .dt-item__title {
+        font-size: 14px;
+        font-weight: 500;
+        word-break: break-word;
+    }
+    .dt-item--done .dt-item__title {
+        text-decoration: line-through;
+        opacity: 0.55;
+    }
+    .dt-item__notes {
+        margin-top: 4px;
+        font-size: 12px;
+        opacity: 0.7;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+    .dt-item__meta {
+        margin-top: 5px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        opacity: 0.65;
+    }
+    .dt-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .dt-badge--high {
+        background: rgba(239, 68, 68, 0.12);
+        color: #dc2626;
+    }
+    .dt-badge--medium {
+        background: rgba(245, 158, 11, 0.12);
+        color: #d97706;
+    }
+    .dt-badge--low {
+        background: rgba(34, 197, 94, 0.12);
+        color: #16a34a;
+    }
+    .dt-badge--carry {
+        background: rgba(59, 130, 246, 0.12);
+        color: #2563eb;
+    }
+    .dark .dt-badge--high { color: #f87171; }
+    .dark .dt-badge--medium { color: #fbbf24; }
+    .dark .dt-badge--low { color: #4ade80; }
+    .dark .dt-badge--carry { color: #60a5fa; }
+    .dt-item__actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+    .dt-icon-btn {
+        padding: 5px 8px;
+        border: 1px solid rgba(128, 128, 128, 0.18);
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font-size: 12px;
+        cursor: pointer;
+    }
+    .dt-icon-btn:hover {
+        border-color: var(--primary-600, #e54f38);
+        color: var(--primary-600, #e54f38);
+    }
+    .dt-icon-btn--danger:hover {
+        border-color: #dc2626;
+        color: #dc2626;
+    }
+    .dt-edit-box {
+        margin-top: 10px;
+        padding: 12px;
+        border: 1px solid rgba(128, 128, 128, 0.18);
+        border-radius: 10px;
+        display: grid;
+        gap: 8px;
+    }
+    .dt-edit-row {
+        display: grid;
+        grid-template-columns: 1fr 140px 150px;
+        gap: 8px;
+    }
+    @media (max-width: 640px) {
+        .dt-edit-row {
+            grid-template-columns: 1fr;
+        }
+    }
+    .dt-empty {
+        padding: 34px 18px;
+        text-align: center;
+        font-size: 13px;
+        opacity: 0.55;
+    }
+    .dt-error {
+        display: none;
+        margin: 0 18px 12px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: rgba(239, 68, 68, 0.12);
+        color: #dc2626;
+        font-size: 12px;
+    }
+</style>
+
+<div
+    class="dt-shell"
+    id="dailyTodoApp"
+    data-csrf="{{ csrf_token }}"
+    data-today="{{ today }}"
+    data-selected-date="{{ selected_date }}"
+    data-items-url="{% url 'daily-todo-items' %}"
+    data-create-url="{% url 'daily-todo-create' %}"
+>
+    <div class="dt-container">
+        <div class="dt-header">
+            <div>
+                <h1 class="dt-title">{% trans "My Daily To-Do List" %}</h1>
+                <div class="dt-subtitle" id="dtDateSubtitle">
+                    {% trans "Private daily tasks. Unfinished items automatically carry over to today." %}
+                </div>
+            </div>
+            <div class="dt-date-nav">
+                <button type="button" class="dt-btn" id="dtPrevDay">&lsaquo; {% trans "Prev" %}</button>
+                <input type="date" class="dt-date-input" id="dtDatePicker" value="{{ selected_date }}" aria-label="{% trans 'Select date' %}">
+                <button type="button" class="dt-btn" id="dtTodayBtn">{% trans "Today" %}</button>
+                <button type="button" class="dt-btn" id="dtNextDay">{% trans "Next" %} &rsaquo;</button>
+            </div>
+        </div>
+
+        {% if not employee %}
+            <div class="dt-card">
+                <div class="dt-empty">
+                    {% trans "Your account is not linked to an employee record." %}
+                </div>
+            </div>
+        {% else %}
+            <div class="dt-banner" id="dtCarryBanner"></div>
+
+            <div class="dt-card">
+                <div class="dt-card__header">
+                    <span>{% trans "Add Task" %}</span>
+                    <span class="dt-progress-pill" id="dtProgressPill">0 / 0 {% trans "done" %}</span>
+                </div>
+                <form class="dt-add-form" id="dtAddForm">
+                    <input
+                        type="text"
+                        class="dt-input"
+                        id="dtTitleInput"
+                        maxlength="255"
+                        placeholder="{% trans 'What do you need to get done?' %}"
+                        required
+                    >
+                    <select class="dt-select" id="dtPriorityInput" aria-label="{% trans 'Priority' %}">
+                        <option value="medium">{% trans "Medium" %}</option>
+                        <option value="high">{% trans "High" %}</option>
+                        <option value="low">{% trans "Low" %}</option>
+                    </select>
+                    <button type="submit" class="dt-btn dt-btn--primary">{% trans "Add" %}</button>
+                    <textarea
+                        class="dt-textarea dt-add-notes"
+                        id="dtNotesInput"
+                        rows="2"
+                        placeholder="{% trans 'Optional notes...' %}"
+                    ></textarea>
+                </form>
+                <div class="dt-error" id="dtErrorBox"></div>
+            </div>
+
+            <div class="dt-card">
+                <div class="dt-card__header">
+                    <span id="dtPendingHeader">{% trans "To Do" %}</span>
+                </div>
+                <ul class="dt-list" id="dtPendingList">
+                    <li class="dt-empty">{% trans "Loading..." %}</li>
+                </ul>
+            </div>
+
+            <div class="dt-card" id="dtCompletedCard" style="display: none;">
+                <div class="dt-card__header">
+                    <span id="dtCompletedHeader">{% trans "Completed" %}</span>
+                </div>
+                <ul class="dt-list" id="dtCompletedList"></ul>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if employee %}
+<script>
+(function () {
+    "use strict";
+
+    var root = document.getElementById("dailyTodoApp");
+    if (!root) return;
+
+    var csrfToken = root.dataset.csrf;
+    var todayStr = root.dataset.today;
+    var currentDate = root.dataset.selectedDate || todayStr;
+    var itemsUrl = root.dataset.itemsUrl;
+    var createUrl = root.dataset.createUrl;
+
+    var datePicker = document.getElementById("dtDatePicker");
+    var prevBtn = document.getElementById("dtPrevDay");
+    var nextBtn = document.getElementById("dtNextDay");
+    var todayBtn = document.getElementById("dtTodayBtn");
+    var addForm = document.getElementById("dtAddForm");
+    var titleInput = document.getElementById("dtTitleInput");
+    var priorityInput = document.getElementById("dtPriorityInput");
+    var notesInput = document.getElementById("dtNotesInput");
+    var errorBox = document.getElementById("dtErrorBox");
+    var carryBanner = document.getElementById("dtCarryBanner");
+    var progressPill = document.getElementById("dtProgressPill");
+    var pendingList = document.getElementById("dtPendingList");
+    var completedCard = document.getElementById("dtCompletedCard");
+    var completedList = document.getElementById("dtCompletedList");
+    var pendingHeader = document.getElementById("dtPendingHeader");
+    var completedHeader = document.getElementById("dtCompletedHeader");
+    var editingId = null;
+
+    var priorityLabels = {
+        high: "{% trans 'High'|escapejs %}",
+        medium: "{% trans 'Medium'|escapejs %}",
+        low: "{% trans 'Low'|escapejs %}"
+    };
+
+    function esc(str) {
+        return String(str == null ? "" : str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#x27;");
+    }
+
+    function showError(msg) {
+        if (!msg) {
+            errorBox.style.display = "none";
+            errorBox.textContent = "";
+            return;
+        }
+        errorBox.textContent = msg;
+        errorBox.style.display = "block";
+    }
+
+    function shiftDate(isoDate, deltaDays) {
+        var parts = isoDate.split("-");
+        var dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + deltaDays);
+        var y = dt.getFullYear();
+        var m = String(dt.getMonth() + 1).padStart(2, "0");
+        var d = String(dt.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + d;
+    }
+
+    function postJson(url, body) {
+        return fetch(url, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken
+            },
+            body: JSON.stringify(body || {})
+        }).then(function (resp) {
+            return resp.json().then(function (data) {
+                if (!resp.ok) {
+                    throw new Error(data.error || "Request failed");
+                }
+                return data;
+            });
+        });
+    }
+
+    function renderItem(item) {
+        var pClass = "dt-badge--" + (item.priority || "medium");
+        var pLabel = priorityLabels[item.priority] || item.priority;
+        var carryHtml = item.carried_over
+            ? '<span class="dt-badge dt-badge--carry">{% trans "Carried over from"|escapejs %} ' + esc(item.original_date) + "</span>"
+            : "";
+        var notesHtml = item.notes
+            ? '<div class="dt-item__notes">' + esc(item.notes) + "</div>"
+            : "";
+        var completedMeta = item.completed_at
+            ? "<span>{% trans 'Completed at'|escapejs %} " + esc(item.completed_at) + "</span>"
+            : "";
+
+        var editHtml = "";
+        if (editingId === item.id) {
+            editHtml =
+                '<div class="dt-edit-box" data-edit-box="' + item.id + '">' +
+                    '<div class="dt-edit-row">' +
+                        '<input type="text" class="dt-input" data-edit-title value="' + esc(item.title) + '" maxlength="255">' +
+                        '<select class="dt-select" data-edit-priority>' +
+                            '<option value="high"' + (item.priority === "high" ? " selected" : "") + '>' + priorityLabels.high + "</option>" +
+                            '<option value="medium"' + (item.priority === "medium" ? " selected" : "") + '>' + priorityLabels.medium + "</option>" +
+                            '<option value="low"' + (item.priority === "low" ? " selected" : "") + '>' + priorityLabels.low + "</option>" +
+                        "</select>" +
+                        '<input type="date" class="dt-date-input" data-edit-date value="' + esc(item.todo_date) + '">' +
+                    "</div>" +
+                    '<textarea class="dt-textarea" data-edit-notes rows="2" placeholder="{% trans "Notes..."|escapejs %}">' + esc(item.notes) + "</textarea>" +
+                    '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+                        '<button type="button" class="dt-btn" data-action="cancel-edit">{% trans "Cancel"|escapejs %}</button>' +
+                        '<button type="button" class="dt-btn dt-btn--primary" data-action="save-edit" data-id="' + item.id + '">{% trans "Save"|escapejs %}</button>' +
+                    "</div>" +
+                "</div>";
+        }
+
+        return (
+            '<li class="dt-item' + (item.is_completed ? " dt-item--done" : "") + '" data-id="' + item.id + '">' +
+                '<input type="checkbox" class="dt-checkbox" data-action="toggle" data-id="' + item.id + '"' + (item.is_completed ? " checked" : "") + ">" +
+                '<div class="dt-item__body">' +
+                    '<div class="dt-item__top">' +
+                        '<span class="dt-item__title">' + esc(item.title) + "</span>" +
+                        '<span class="dt-badge ' + pClass + '">' + esc(pLabel) + "</span>" +
+                        carryHtml +
+                    "</div>" +
+                    notesHtml +
+                    (completedMeta ? '<div class="dt-item__meta">' + completedMeta + "</div>" : "") +
+                    editHtml +
+                "</div>" +
+                '<div class="dt-item__actions">' +
+                    '<button type="button" class="dt-icon-btn" data-action="edit" data-id="' + item.id + '">{% trans "Edit"|escapejs %}</button>' +
+                    '<button type="button" class="dt-icon-btn dt-icon-btn--danger" data-action="delete" data-id="' + item.id + '">{% trans "Delete"|escapejs %}</button>' +
+                "</div>" +
+            "</li>"
+        );
+    }
+
+    function renderDay(data) {
+        progressPill.textContent = data.completed + " / " + data.total + " {% trans 'done'|escapejs %}";
+        if (data.carried_over_count > 0) {
+            carryBanner.textContent = data.carried_over_count + " {% trans 'unfinished item(s) from previous days were carried over to today.'|escapejs %}";
+            carryBanner.style.display = "flex";
+        } else {
+            carryBanner.style.display = "none";
+        }
+
+        var items = data.items || [];
+        var pending = items.filter(function (i) { return !i.is_completed; });
+        var completed = items.filter(function (i) { return i.is_completed; });
+
+        pendingHeader.textContent = "{% trans 'To Do'|escapejs %} (" + pending.length + ")";
+        if (pending.length) {
+            pendingList.innerHTML = pending.map(renderItem).join("");
+        } else {
+            pendingList.innerHTML = '<li class="dt-empty">{% trans "No pending tasks for this date."|escapejs %}</li>';
+        }
+
+        if (completed.length) {
+            completedCard.style.display = "";
+            completedHeader.textContent = "{% trans 'Completed'|escapejs %} (" + completed.length + ")";
+            completedList.innerHTML = completed.map(renderItem).join("");
+        } else {
+            completedCard.style.display = "none";
+            completedList.innerHTML = "";
+        }
+    }
+
+    function loadDay(dateStr) {
+        currentDate = dateStr;
+        datePicker.value = currentDate;
+        showError("");
+        fetch(itemsUrl + "?date=" + encodeURIComponent(currentDate))
+            .then(function (r) { return r.json(); })
+            .then(renderDay)
+            .catch(function () {
+                pendingList.innerHTML = '<li class="dt-empty">{% trans "Unable to load to-do list."|escapejs %}</li>';
+            });
+    }
+
+    addForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var title = titleInput.value.trim();
+        if (!title) return;
+        showError("");
+        postJson(createUrl, {
+            title: title,
+            priority: priorityInput.value,
+            notes: notesInput.value.trim(),
+            todo_date: currentDate
+        }).then(function () {
+            titleInput.value = "";
+            notesInput.value = "";
+            priorityInput.value = "medium";
+            loadDay(currentDate);
+        }).catch(function (err) {
+            showError(err.message);
+        });
+    });
+
+    function handleListClick(e) {
+        var target = e.target;
+        var action = target.dataset.action;
+        if (!action) return;
+        var id = Number(target.dataset.id);
+
+        if (action === "toggle") {
+            postJson("/employee/daily-todo/items/" + id + "/toggle/", {})
+                .then(function () { loadDay(currentDate); })
+                .catch(function (err) { showError(err.message); });
+        } else if (action === "edit") {
+            editingId = editingId === id ? null : id;
+            loadDay(currentDate);
+        } else if (action === "cancel-edit") {
+            editingId = null;
+            loadDay(currentDate);
+        } else if (action === "save-edit") {
+            var box = root.querySelector('[data-edit-box="' + id + '"]');
+            if (!box) return;
+            var newTitle = box.querySelector("[data-edit-title]").value.trim();
+            var newPriority = box.querySelector("[data-edit-priority]").value;
+            var newDate = box.querySelector("[data-edit-date]").value;
+            var newNotes = box.querySelector("[data-edit-notes]").value.trim();
+            postJson("/employee/daily-todo/items/" + id + "/update/", {
+                title: newTitle,
+                priority: newPriority,
+                todo_date: newDate,
+                notes: newNotes
+            }).then(function () {
+                editingId = null;
+                loadDay(currentDate);
+            }).catch(function (err) {
+                showError(err.message);
+            });
+        } else if (action === "delete") {
+            postJson("/employee/daily-todo/items/" + id + "/delete/", {})
+                .then(function () {
+                    if (editingId === id) editingId = null;
+                    loadDay(currentDate);
+                })
+                .catch(function (err) { showError(err.message); });
+        }
+    }
+
+    pendingList.addEventListener("click", handleListClick);
+    completedList.addEventListener("click", handleListClick);
+
+    prevBtn.addEventListener("click", function () {
+        editingId = null;
+        loadDay(shiftDate(currentDate, -1));
+    });
+    nextBtn.addEventListener("click", function () {
+        editingId = null;
+        loadDay(shiftDate(currentDate, 1));
+    });
+    todayBtn.addEventListener("click", function () {
+        editingId = null;
+        loadDay(todayStr);
+    });
+    datePicker.addEventListener("change", function () {
+        editingId = null;
+        loadDay(datePicker.value || todayStr);
+    });
+
+    loadDay(currentDate);
+})();
+</script>
+{% endif %}
+{% endblock %}

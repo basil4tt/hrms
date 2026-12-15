@@ -5,33 +5,60 @@
 {% get_company as theme_obj %}
 
 <style>
-    /* Dark mode: the header action-icon chips use .bg-primary-100, which the
-       global dark theme paints #1a1a1a — darker than the #242424 header, so the
-       buttons read as recessed holes and their icons lose contrast. Give them a
-       subtly raised neutral surface instead, keep the glyph bright, and restore
-       the accent hover (the global !important resting rule otherwise kills it). */
-    body.dark .oh-main-header .bg-primary-100 {
-        background-color: rgba(255, 255, 255, 0.12) !important;
+    .oh-main-header {
+        background: rgba(255, 255, 255, 0.94) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid #eef2f6 !important;
     }
-    body.dark .oh-main-header .bg-primary-100 i {
+    body.dark .oh-main-header {
+        background: rgba(17, 24, 39, 0.92) !important;
+        border-bottom-color: #1f2937 !important;
+    }
+    .oh-header-icon-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        color: #475569;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.16s ease;
+    }
+    .oh-header-icon-btn:hover {
+        background: {{ theme_obj.primary_100|default:'#FFF5F1' }};
+        border-color: {{ theme_obj.primary_300|default:'#FCEDEB' }};
+        color: {{ theme_obj.primary_600|default:'#E54F38' }};
+    }
+    body.dark .oh-header-icon-btn {
+        background: rgba(255, 255, 255, 0.07) !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
+        color: #e2e8f0;
+    }
+    body.dark .oh-header-icon-btn:hover {
+        background: {{ theme_obj.primary_600|default:'#e54f38' }} !important;
+        border-color: {{ theme_obj.primary_600|default:'#e54f38' }} !important;
         color: #ffffff;
     }
-    body.dark .oh-main-header .bg-primary-100:hover {
-        background-color: {{ theme_obj.primary_600|default:'#e54f38' }} !important;
-    }
-    body.dark .oh-main-header .bg-primary-100:hover i {
-        color: #ffffff;
+    .oh-main-header .check {
+        border-radius: 10px !important;
+        padding: 7px 14px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
     }
 </style>
 
-<div id="mainHeader" class="oh-main-header flex justify-between items-center bg-white py-3 px-5 border-b border-b-dark-50 fixed z-40">
+<div id="mainHeader" class="oh-main-header flex justify-between items-center py-2.5 px-6 fixed z-40">
     <div id="breadcrumbs-container">
         {% if breadcrumbs %}
             {% include "base/navbar_components/breadcrumbs_view.html" %}
         {% endif %}
     </div>
 
-    <div class="flex items-center gap-8">
+    <div class="flex items-center gap-5">
         <!-- Action Icons -->
         <div class="flex items-center gap-2">
             {% if "attendance"|app_installed %}
@@ -41,69 +68,72 @@
             {% endif %}
             <button
                 id="themeToggleButton"
-                class="md:block p-2 group text-primary-600 w-12 h-12 bg-primary-100 hover:bg-primary-600 rounded-full transition duration-300 flex items-center justify-center"
+                type="button"
+                class="oh-header-icon-btn"
+                title="{% trans 'Toggle theme' %}"
+                aria-label="{% trans 'Toggle theme' %}"
             >
-                <a href="#" aria-label="{% trans 'Toggle theme' %}" onclick="return false">
+                <a href="#" aria-label="{% trans 'Toggle theme' %}" onclick="return false" class="flex items-center justify-center w-full h-full">
                     {% if request.session.theme == "dark" %}
-                        <i class="fa-solid fa-lightbulb transition duration-300 group-hover:text-white"></i>
+                        <i class="fa-solid fa-lightbulb text-sm"></i>
                     {% else %}
-                        <i class="fa-solid fa-moon transition duration-300 group-hover:text-white"></i>
+                        <i class="fa-solid fa-moon text-sm"></i>
                     {% endif %}
                 </a>
             </button>
             {% if show_section %}
-                <button class="md:block p-2 group text-primary-600 w-12 h-12 bg-primary-100 hover:bg-primary-600 rounded-full transition duration-300 flex items-center justify-center">
-                    <a
-                        href="{% url 'system-preferences-view' %}"
-                        hx-get="{% url 'system-preferences-view' %}"
-                        hx-headers='{"HX-Sidebar-Nav": "true"}'
-                        hx-target="#ohMainContent"
-                        hx-select="#ohMainContent > *"
-                        hx-swap="innerHTML show:window:top"
-                        hx-push-url="true"
-                    >
-                        <i class="fas fa-cog transition duration-300 group-hover:text-white"></i>
-                    </a>
-                </button>
+                <a
+                    href="{% url 'system-preferences-view' %}"
+                    hx-get="{% url 'system-preferences-view' %}"
+                    hx-headers='{"HX-Sidebar-Nav": "true"}'
+                    hx-target="#ohMainContent"
+                    hx-select="#ohMainContent > *"
+                    hx-swap="innerHTML show:window:top"
+                    hx-push-url="true"
+                    class="oh-header-icon-btn"
+                    title="{% trans 'Settings' %}"
+                    aria-label="{% trans 'Settings' %}"
+                >
+                    <i class="fas fa-cog text-sm"></i>
+                </a>
             {% endif %}
             {% if tour_launcher_enabled %}
-            <div class="relative dropdown-wrapper">
+            <div class="relative dropdown-wrapper hidden md:block">
                 <button
                     id="tourLauncherBtn"
                     type="button"
                     title="{% trans 'Take a tour' %}"
                     onclick="if(window.horillaTour){window.horillaTour.toggle();}"
-                    class="hidden md:block p-2 group text-primary-600 w-12 h-12 bg-primary-100 hover:bg-primary-600 rounded-full transition duration-300 relative"
+                    class="oh-header-icon-btn relative"
                 >
-                    <i class="fas fa-circle-question transition duration-300 group-hover:text-white"></i>
+                    <i class="fas fa-circle-question text-sm"></i>
                     {% if tour_has_pending %}
-                    <span class="absolute bg-[#16a34a] w-3 h-3 rounded-full border-2 border-white [right:-2px] [top:-2px]"></span>
+                    <span class="absolute bg-[#16a34a] w-2.5 h-2.5 rounded-full border-2 border-white -right-0.5 -top-0.5"></span>
                     {% endif %}
                 </button>
             </div>
             {% endif %}
-            <div class="relative dropdown-wrapper">
+            <div class="relative dropdown-wrapper hidden md:block">
                 <button
-                    class="hidden md:block p-2 group text-primary-600 w-12 h-12 bg-primary-100 hover:bg-primary-600 rounded-full transition duration-300 relative"
+                    type="button"
+                    class="oh-header-icon-btn relative"
                     hx-get="{% url 'notifications' %}"
                     hx-target="#notificationContainer"
                     hx-trigger="load"
+                    title="{% trans 'Notifications' %}"
+                    aria-label="{% trans 'Notifications' %}"
                 >
-                    <i class="fas fa-bell transition duration-300 group-hover:text-white"></i>
+                    <i class="fas fa-bell text-sm"></i>
                     {% notifications_unread as unread_count %}
                     <span
                         id="notifyBadgeCircle"
-                        class="absolute w-7 h-7 rounded-full text-xs text-[white] font-semibold flex items-center justify-center border-2 border-white p-1 [right:-10px] [top:-7px]{% if not unread_count %} hidden{% endif %}"
+                        class="absolute min-w-[20px] h-5 px-1 rounded-full text-[11px] text-[white] font-semibold flex items-center justify-center border-2 border-white -right-1.5 -top-1.5{% if not unread_count %} hidden{% endif %}"
                         style="background-color: {{ theme_obj.primary_600|default:'#d7391d' }}"
                     >
                         {% live_notify_badge %}
                     </span>
                 </button>
                 <script>
-                    // Hide the notification badge circle whenever the unread count is 0.
-                    // The count element (.live_notify_badge) is rewritten in place by the
-                    // notifications live-update JS, so we observe it and toggle the circle
-                    // reactively — no page reload needed when the count changes.
                     (function () {
                         function syncNotifyBadge() {
                             var circle = document.getElementById("notifyBadgeCircle");
@@ -136,25 +166,25 @@
             </div>
 
             {% if show_language_switcher %}
-                <div class="relative dropdown-wrapper">
-                    <button class="hidden md:block p-2 group text-primary-600 w-12 h-12 bg-primary-100 hover:bg-primary-600 rounded-full transition duration-300">
-                        <i class="fas fa-globe transition duration-300 group-hover:text-white"></i>
+                <div class="relative dropdown-wrapper hidden md:block">
+                    <button type="button" class="oh-header-icon-btn" title="{% trans 'Language' %}" aria-label="{% trans 'Language' %}">
+                        <i class="fas fa-globe text-sm"></i>
                     </button>
                     {% include "base/navbar_components/language_settings.html" %}
                 </div>
             {% endif %}
 
             {% if show_company_switcher %}
-                <div class="relative dropdown-wrapper">
-                    <button class="hidden md:block p-2 group text-primary-600 w-12 h-12 bg-primary-100 hover:bg-primary-600 rounded-full transition duration-300">
-                        <i class="fa-solid fa-building transition duration-300 group-hover:text-white"></i>
+                <div class="relative dropdown-wrapper hidden md:block">
+                    <button type="button" class="oh-header-icon-btn" title="{% trans 'Company' %}" aria-label="{% trans 'Company' %}">
+                        <i class="fa-solid fa-building text-sm"></i>
                     </button>
                     {% include "base/navbar_components/company_selection.html" %}
                 </div>
             {% endif %}
         </div>
 
-        <div class="relative dropdown-wrapper">
+        <div class="relative dropdown-wrapper pl-3 border-l border-[#e2e8f0]">
             {% include "base/navbar_components/profile_section.html" %}
         </div>
     </div>

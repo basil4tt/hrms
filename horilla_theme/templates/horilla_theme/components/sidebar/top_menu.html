@@ -10,16 +10,19 @@
 {% endcomment %}
 <a
     href="{% url 'dashboard' %}"
-    class="sideboxmain group flex items-center gap-3 px-3 py-2.5 rounded-lg w-full transition duration-300"
+    title="{% trans 'Dashboard' %}"
+    class="sideboxmain group flex items-center gap-2.5 px-2.5 py-2 rounded-xl w-full transition duration-200"
     data-menu="Dashboard"
 >
-    <img
-        src="{% static 'images/ui/dashboard.svg' %}"
-        alt=""
-        class="w-4.5 h-4.5 flex-shrink-0 transition duration-300 filter brightness-1 invert"
-    >
+    <span class="sidebar-icon-chip">
+        <img
+            src="{% static 'images/ui/dashboard.svg' %}"
+            alt=""
+            class="w-4 h-4 flex-shrink-0 transition duration-200"
+        >
+    </span>
     <span
-        class="oh-sidebar-label text-sm font-medium truncate flex-1 text-left"
+        class="oh-sidebar-label text-[13.5px] font-medium truncate flex-1 text-left"
         aria-hidden="true"
     >{% trans "Dashboard" %}</span>
 </a>

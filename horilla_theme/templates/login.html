@@ -2,7 +2,7 @@
 {% load horillafilters %}
 {% get_def_theme as theme_obj %}
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,28 +14,22 @@
         <link
             rel="apple-touch-icon"
             sizes="180x180"
-            href="{% if white_label_company.icon %}{{white_label_company.icon.url}} {% else %}{% static 'favicons/apple-touch-icon.png' %}{% endif %}"
+            href="{% if white_label_company.icon %}{{white_label_company.icon.url}}{% else %}{% static 'favicons/apple-touch-icon.png' %}{% endif %}"
         >
         <link
             rel="icon"
             type="image/png"
             sizes="32x32"
-            href="{% if white_label_company.icon %}{{white_label_company.icon.url}} {% else %}{% static 'favicons/favicon-32x32.png' %}{% endif %}"
+            href="{% if white_label_company.icon %}{{white_label_company.icon.url}}{% else %}{% static 'favicons/favicon-32x32.png' %}{% endif %}"
         >
         <link
             rel="icon"
             type="image/png"
             sizes="16x16"
-            href="{% if white_label_company.icon %}{{white_label_company.icon.url}} {% else %}{% static 'favicons/favicon-16x16.png' %}{% endif %}"
+            href="{% if white_label_company.icon %}{{white_label_company.icon.url}}{% else %}{% static 'favicons/favicon-16x16.png' %}{% endif %}"
         >
-        <link
-            rel="stylesheet"
-            href="/static/horilla_theme/assets/css/global.css"
-        >
-        <link
-            rel="stylesheet"
-            href="/static/horilla_theme/assets/css/v1_styles.css"
-        >
+        <link rel="stylesheet" href="/static/horilla_theme/assets/css/global.css">
+        <link rel="stylesheet" href="/static/horilla_theme/assets/css/v1_styles.css">
         <script src='{% static "horilla_theme/assets/js/tailwindcdn.js" %}'></script>
         <script>
             window.tailwind.config = {
@@ -43,7 +37,7 @@
                     colors: {
                         white: '#FFFFFF',
                         primary: {
-                            50:  '{{ theme_obj.primary_50  | default:"#f6f6f6" }}',
+                            50:  '{{ theme_obj.primary_50  | default:"#f8fafc" }}',
                             100: '{{ theme_obj.primary_100 | default:"#FFF5F1" }}',
                             200: '{{ theme_obj.primary_200 | default:"#FEF6F5" }}',
                             300: '{{ theme_obj.primary_300 | default:"#FCEDEB" }}',
@@ -55,7 +49,7 @@
                             900: '{{ theme_obj.primary_900 | default:"#672419" }}',
                         },
                         brand: {
-                            50:  '{{ theme_obj.primary_50  | default:"#f6f6f6" }}',
+                            50:  '{{ theme_obj.primary_50  | default:"#f8fafc" }}',
                             100: '{{ theme_obj.primary_100 | default:"#FFF5F1" }}',
                             200: '{{ theme_obj.primary_200 | default:"#FEF6F5" }}',
                             300: '{{ theme_obj.primary_300 | default:"#FCEDEB" }}',
@@ -75,37 +69,268 @@
                             500: '{{ theme_obj.dark_500 | default:"#190906" }}',
                             600: '{{ theme_obj.dark_600 | default:"#000000" }}',
                         },
-                        secondary: {
-                            50:  '{{ theme_obj.secondary_50  | default:"#f8fafc" }}',
-                            100: '{{ theme_obj.secondary_100 | default:"#f1f5f9" }}',
-                            200: '{{ theme_obj.secondary_200 | default:"#e2e8f0" }}',
-                            300: '{{ theme_obj.secondary_300 | default:"#cbd5e1" }}',
-                            400: '{{ theme_obj.secondary_400 | default:"#FBE5E1" }}',
-                            500: '{{ theme_obj.secondary_500 | default:"#F7C8C1" }}',
-                            600: '{{ theme_obj.secondary_600 | default:"#E54F38" }}',
-                            700: '{{ theme_obj.secondary_700 | default:"#334155" }}',
-                            800: '{{ theme_obj.secondary_800 | default:"#1e293b" }}',
-                            900: '{{ theme_obj.secondary_900 | default:"#0f172a" }}',
-                        },
                         color: { 600: '#374151' },
                         success: { light: "#86efac", DEFAULT: "#22c55e", dark: "#15803d" },
                         warning: { light: "#fde68a", DEFAULT: "#f59e0b", dark: "#b45309" },
                         danger:  { light: "#fca5a5", DEFAULT: "#ef4444", dark: "#b91c1c" },
                     },
-                    extend: {
-                        boxShadow: { card: "0px 0px 10px rgba(0, 0, 0, 0.05)" },
-                        spacing: { 18: "4.5rem", 72: "18rem", 84: "21rem", 96: "24rem" },
-                        borderRadius: { "4xl": "2rem", "5xl": "2.5rem" },
-                        fontSize: { xxs: "0.625rem" },
-                        height: { "screen-50": "50vh", "screen-75": "75vh" },
-                    },
                 },
             };
         </script>
+        <style>
+            :root {
+                --login-accent: {{ theme_obj.primary_600|default:"#E54F38" }};
+                --login-accent-dark: {{ theme_obj.primary_800|default:"#AC3B2A" }};
+                --login-accent-soft: {{ theme_obj.primary_100|default:"#FFF5F1" }};
+            }
+            body.hr-login-page {
+                min-height: 100vh;
+                margin: 0;
+                font-family: 'Inter', system-ui, -apple-system, sans-serif;
+                background: #060919;
+                position: relative;
+                overflow-x: hidden;
+            }
+            .hr-login-video-bg {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                z-index: 0;
+                pointer-events: none;
+            }
+            .hr-login-video-scrim {
+                position: fixed;
+                inset: 0;
+                z-index: 1;
+                background: radial-gradient(circle at 68% 45%, rgba(6, 9, 25, 0.25) 0%, rgba(6, 9, 25, 0.62) 100%);
+                pointer-events: none;
+            }
+            .hr-login-stage {
+                position: relative;
+                z-index: 2;
+            }
+            .hr-login-card {
+                width: 100%;
+                max-width: 960px;
+                background: transparent;
+                border-radius: 26px;
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                box-shadow: 0 28px 72px -16px rgba(0, 0, 0, 0.55), 0 8px 24px -8px rgba(0, 0, 0, 0.35);
+                overflow: hidden;
+                display: grid;
+                grid-template-columns: 1fr 1.05fr;
+            }
+            @media (max-width: 820px) {
+                .hr-login-card {
+                    grid-template-columns: 1fr;
+                    max-width: 440px;
+                }
+                .hr-login-art {
+                    display: none !important;
+                }
+            }
+            .hr-login-form-side {
+                padding: 44px 42px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                background: rgba(255, 255, 255, 0.94);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+            }
+            @media (max-width: 480px) {
+                .hr-login-form-side {
+                    padding: 32px 24px;
+                }
+            }
+            .hr-login-brand {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 26px;
+            }
+            .hr-login-brand img {
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                object-fit: cover;
+                box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+            }
+            .hr-login-brand__name {
+                font-size: 18px;
+                font-weight: 700;
+                color: #0f172a;
+                letter-spacing: -0.02em;
+            }
+            .hr-login-brand__tag {
+                font-size: 11px;
+                font-weight: 600;
+                color: var(--login-accent);
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+            }
+            .hr-login-heading {
+                font-size: 24px;
+                font-weight: 700;
+                color: #0f172a;
+                margin: 0 0 6px;
+                letter-spacing: -0.02em;
+            }
+            .hr-login-subheading {
+                font-size: 13px;
+                color: #64748b;
+                margin: 0 0 24px;
+            }
+            .hr-input-group {
+                margin-bottom: 16px;
+            }
+            .hr-input-label {
+                display: block;
+                font-size: 12px;
+                font-weight: 600;
+                color: #334155;
+                margin-bottom: 6px;
+            }
+            .hr-input-pill {
+                display: flex;
+                align-items: center;
+                border: 1px solid #e2e8f0;
+                border-radius: 12px;
+                background: #f8fafc;
+                overflow: hidden;
+                transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+            }
+            .hr-input-pill:focus-within {
+                background: #ffffff;
+                border-color: var(--login-accent);
+                box-shadow: 0 0 0 3px color-mix(in srgb, var(--login-accent) 14%, transparent);
+            }
+            .hr-input-pill.has-error {
+                border-color: #ef4444;
+                background: #fef2f2;
+            }
+            .hr-input-icon {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 42px;
+                height: 44px;
+                background: color-mix(in srgb, var(--login-accent) 12%, transparent);
+                color: var(--login-accent);
+                flex-shrink: 0;
+            }
+            .hr-input-pill input {
+                flex: 1;
+                min-width: 0;
+                border: none;
+                background: transparent;
+                padding: 11px 12px;
+                font-size: 13.5px;
+                color: #0f172a;
+                outline: none;
+            }
+            .hr-input-pill input::placeholder {
+                color: #94a3b8;
+            }
+            .hr-password-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0 12px;
+                height: 44px;
+                background: transparent;
+                border: none;
+                color: #64748b;
+                cursor: pointer;
+                font-size: 18px;
+            }
+            .hr-password-toggle:hover {
+                color: #0f172a;
+            }
+            .hr-submit-btn {
+                width: 100%;
+                margin-top: 8px;
+                padding: 12px 18px;
+                border: none;
+                border-radius: 12px;
+                background: linear-gradient(135deg, var(--login-accent) 0%, var(--login-accent-dark) 100%);
+                color: #ffffff;
+                font-size: 14px;
+                font-weight: 600;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                cursor: pointer;
+                box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--login-accent) 60%, transparent);
+                transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+            }
+            .hr-submit-btn:hover {
+                transform: translateY(-1px);
+                opacity: 0.96;
+            }
+            .hr-forgot-link {
+                display: inline-block;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: var(--login-accent);
+                text-decoration: none;
+                transition: opacity 0.15s ease;
+            }
+            .hr-forgot-link:hover {
+                opacity: 0.8;
+                text-decoration: underline;
+            }
+            .hr-login-art {
+                padding: 36px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+                background: linear-gradient(155deg, rgba(10, 15, 34, 0.34) 0%, rgba(15, 23, 42, 0.56) 100%);
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
+                border-left: 1px solid rgba(255, 255, 255, 0.16);
+            }
+            .hr-login-art__caption {
+                margin-top: 20px;
+                text-align: center;
+                max-width: 320px;
+            }
+            .hr-login-art__caption h2 {
+                margin: 0 0 6px;
+                font-size: 17px;
+                font-weight: 700;
+                color: #ffffff;
+                text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+            }
+            .hr-login-art__caption p {
+                margin: 0;
+                font-size: 12.5px;
+                color: rgba(226, 232, 240, 0.9);
+                line-height: 1.5;
+            }
+        </style>
         <script src="{% static '/jquery/jquery.min.js' %}"></script>
     </head>
-    <body class="bg-[{{theme_obj.primary_200}}] font-[Inter,_sans-serif]">
-        <div class="oh-alert-container">
+    <body class="hr-login-page">
+        <video
+            class="hr-login-video-bg"
+            autoplay
+            loop
+            muted
+            playsinline
+            preload="auto"
+            aria-hidden="true"
+        >
+            <source src="{% static 'horilla_theme/assets/videos/leapcodes-bg.mp4' %}" type="video/mp4">
+        </video>
+        <div class="hr-login-video-scrim" aria-hidden="true"></div>
+
+        <div class="oh-alert-container" style="position: relative; z-index: 20;">
             {% for message in messages %}
                 <div class="oh-alert oh-alert--animated {{ message.tags }}">
                     {{ message }}
@@ -113,128 +338,200 @@
             {% endfor %}
         </div>
 
-        <div class="h-screen w-full flex items-center justify-center">
-            <div class="bg-white p-[50px] rounded-2xl [box-shadow:0px_0px_25px_#a1a1a1] w-[450px]">
-                <img
-                    src="{% if white_label_company.icon %}{{white_label_company.icon.url}}{% else %}{% static 'images/ui/leapcode-logo.png' %}{% endif %}"
-                    alt="Leapcodes"
-                    class="m-auto mb-4 rounded-2xl shadow-md"
-                    width="80"
-                    height="80"
-                >
-                <h1 class="text-3xl font-bold mb-2 text-center">
-                    {% trans "Welcome to Leaptribe" %}
-                </h1>
-                <p class="mb-5 text-center text-sm text-color-600">
-                    {% trans "Please login to access the dashboard." %}
-                </p>
-                <form method="post" class="oh-form-group">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label for="username" class="text-sm text-color-600">{% trans "Username" %}</label>
-                        <input
-                            type="text"
-                            id="username"
-                            name="username"
-                            value="{{ form_username }}"
-                            autocomplete="username"
-                            {% if field_errors.username %}autofocus aria-invalid="true" aria-describedby="username-error"{% elif not form_username %}autofocus{% endif %}
-                            placeholder="{% trans 'e.g. basil.tt@leapcodes.com' %}"
-                            class="text-color-600 w-full border {% if field_errors.username %}border-danger{% else %}border-dark-50{% endif %} rounded-md p-3 mt-1 focus-visible:outline-0 placeholder:text-[#00000041] placeholder:font-medium text-xs [transition:.3s] {% if theme_obj %} focus:border-[{{theme_obj.primary_700}}] {% else %} focus:border-primary-600 {% endif %}"
+        <div class="hr-login-stage min-h-screen w-full flex items-center justify-center p-4 sm:p-6">
+            <div class="hr-login-card">
+                <!-- Left: Sign In Form -->
+                <div class="hr-login-form-side">
+                    <div class="hr-login-brand">
+                        <img
+                            src="{% if white_label_company.icon %}{{white_label_company.icon.url}}{% else %}{% static 'images/ui/leapcode-logo.png' %}{% endif %}"
+                            alt="{{ white_label_company_name|default:'HRMS' }}"
                         >
-                        {% if field_errors.username %}
-                            <p id="username-error" role="alert" class="text-xs text-danger mt-1">{{ field_errors.username }}</p>
+                        <div>
+                            <div class="hr-login-brand__tag">{% trans "HRMS Portal" %}</div>
+                            <div class="hr-login-brand__name">{{ white_label_company_name|default:"Leaptribe" }}</div>
+                        </div>
+                    </div>
+
+                    <h1 class="hr-login-heading">{% trans "Sign In" %}</h1>
+                    <p class="hr-login-subheading">
+                        {% trans "Please sign in to access your workspace." %}
+                    </p>
+
+                    <form method="post" class="oh-form-group">
+                        {% csrf_token %}
+                        <div class="hr-input-group">
+                            <label for="username" class="hr-input-label">{% trans "Username" %}</label>
+                            <div class="hr-input-pill{% if field_errors.username %} has-error{% endif %}">
+                                <span class="hr-input-icon" aria-hidden="true">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                                    </svg>
+                                </span>
+                                <input
+                                    type="text"
+                                    id="username"
+                                    name="username"
+                                    value="{{ form_username }}"
+                                    autocomplete="username"
+                                    {% if field_errors.username %}autofocus aria-invalid="true" aria-describedby="username-error"{% elif not form_username %}autofocus{% endif %}
+                                    placeholder="{% trans 'e.g. basil.tt@leapcodes.com' %}"
+                                >
+                            </div>
+                            {% if field_errors.username %}
+                                <p id="username-error" role="alert" class="text-xs text-danger mt-1.5">{{ field_errors.username }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="hr-input-group">
+                            <label for="password" class="hr-input-label">{% trans "Password" %}</label>
+                            <div class="oh-password-input-container hr-input-pill{% if field_errors.password %} has-error{% endif %}">
+                                <span class="hr-input-icon" aria-hidden="true">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                    </svg>
+                                </span>
+                                <input
+                                    type="password"
+                                    id="password"
+                                    name="password"
+                                    autocomplete="current-password"
+                                    {% if field_errors.password %}aria-invalid="true" aria-describedby="password-error"{% endif %}
+                                    {% if form_username and not field_errors.username %}autofocus{% endif %}
+                                    placeholder="{% trans 'Enter Password' %}"
+                                    class="oh-input--password"
+                                >
+                                <button
+                                    type="button"
+                                    class="hr-password-toggle oh-password-input--toggle"
+                                    aria-label="{% trans 'Toggle Password Visibility' %}"
+                                >
+                                    <ion-icon
+                                        class="oh-password-input__show-icon"
+                                        title="{% trans 'Show Password' %}"
+                                        name="eye-outline"
+                                    ></ion-icon>
+                                    <ion-icon
+                                        class="oh-password-input__hide-icon hidden"
+                                        title="{% trans 'Hide Password' %}"
+                                        name="eye-off-outline"
+                                    ></ion-icon>
+                                </button>
+                            </div>
+                            {% if field_errors.password %}
+                                <p id="password-error" role="alert" class="text-xs text-danger mt-1.5">{{ field_errors.password }}</p>
+                            {% endif %}
+                        </div>
+
+                        {% if not initialize_database %}
+                            <div class="flex justify-end mb-3">
+                                <a href="{% url 'forgot-password' %}" class="hr-forgot-link">
+                                    {% trans "Forgot Password ?" %}
+                                </a>
+                            </div>
                         {% endif %}
-                    </div>
-                    <label for="password" class="text-sm text-color-600">{% trans "Password" %}</label>
-                    <div class="oh-password-input-container relative">
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            autocomplete="current-password"
-                            {% if field_errors.password %}aria-invalid="true" aria-describedby="password-error"{% endif %}
-                            {% if form_username and not field_errors.username %}autofocus{% endif %}
-                            placeholder="{% trans 'Enter Password' %}"
-                            class="oh-input--password text-color-600 p-3 pr-[40px] w-full border {% if field_errors.password %}border-danger{% else %}border-dark-50{% endif %} rounded-md mt-1 focus-visible:outline-0 placeholder:text-[#00000041] placeholder:font-medium text-xs [transition:.3s] {% if theme_obj %} focus:border-[{{theme_obj.primary_700}}] {% else %} focus:border-primary-600 {% endif %}"
+
+                        <button type="submit" class="hr-submit-btn">
+                            <img src='{% static "horilla_theme/assets/icons/sign.svg" %}' alt="" style="width:16px;height:16px;filter:brightness(0) invert(1);">
+                            <span>{% trans "Sign In" %}</span>
+                        </button>
+                    </form>
+
+                    {% if initialize_database %}
+                        <div class="mt-5 pt-4 border-t border-[#f1f5f9]">
+                            <div class="flex gap-2">
+                                <a
+                                    href="{% url 'initialize-database' %}"
+                                    class="oh-btn oh-onboarding-card__button oh-btn--shadow w-full text-xs"
+                                    role="button"
+                                    style="background-color: rgba(229, 79, 56, 0.1); color: hsl(8, 77%, 56%)"
+                                >
+                                    {% trans "Initialize Database" %}
+                                    <ion-icon class="ms-1" name="arrow-forward-outline"></ion-icon>
+                                </a>
+                                <a
+                                    onclick="$('#dataLoadAuthentication').toggleClass('oh-modal--show')"
+                                    class="oh-btn oh-onboarding-card__button oh-btn--shadow w-full text-xs"
+                                    style="background-color: #31b46e1f; color: #1fad61"
+                                    role="button"
+                                >
+                                    {% trans "Load Demo Data" %}
+                                    <ion-icon class="ms-1" name="arrow-forward-outline"></ion-icon>
+                                </a>
+                            </div>
+                        </div>
+                        <div
+                            class="oh-modal"
+                            id="dataLoadAuthentication"
+                            role="dialog"
+                            aria-labelledby="dataLoadAuthenticationLabel"
+                            style="backdrop-filter: blur(8px)"
                         >
-                        <span
-                            type="button"
-                            class="oh-btn oh-btn--transparent oh-password-input--toggle"
-                        >
-                            <ion-icon
-                                class="oh-password-input__show-icon"
-                                title="{% trans 'Show Password' %}"
-                                name="eye-outline"
-                            ></ion-icon>
-                            <ion-icon
-                                class="oh-password-input__hide-icon hidden"
-                                title="{% trans 'Hide Password' %}"
-                                name="eye-off-outline"
-                            ></ion-icon>
-                        </span>
-                    </div>
-                    {% if field_errors.password %}
-                        <p id="password-error" role="alert" class="text-xs text-danger mt-1">{{ field_errors.password }}</p>
-                    {% endif %}
-                    {% if not initialize_database %}
-                        <div class="flex justify-end">
-                            <a
-                                href="{% url 'forgot-password' %}"
-                                class="text-sm text-right font-medium text-[red] mb-3 mt-2 cursor-pointer"
-                            >
-                                {% trans "Forgot Password ?" %}
-                            </a>
+                            <div class="oh-modal__dialog">
+                                {% include "demo_database/auth_load_data.html" %}
+                            </div>
                         </div>
                     {% endif %}
-                    <button
-                        type="submit"
-                        class="p-3 mt-3 bg-brand-600 hover:bg-brand-800 w-full flex gap-3 justify-center rounded-md text-[white] [transition:.3s]"
-                    >
-                        <img src='{% static "horilla_theme/assets/icons/sign.svg" %}' alt=""> {% trans "Sign In" %}
-                    </button>
-                </form>
-                {% if initialize_database %}
-                    <div>
-                        <div class="d-flex gap-2">
-                            <a
-                                href="{% url 'initialize-database' %}"
-                                class="oh-btn oh-onboarding-card__button mt-4 oh-btn--shadow w-full mb-4"
-                                role="button"
-                                style="background-color: rgba(229, 79, 56, 0.1); color: hsl(8, 77%, 56%)"
-                            >
-                                {% trans "Initialize Database" %}
-                                <ion-icon
-                                    class="ms-2"
-                                    name="arrow-forward-outline"
-                                ></ion-icon>
-                            </a>
-                            <a
-                                onclick="$('#dataLoadAuthentication').toggleClass('oh-modal--show')"
-                                class="oh-btn oh-onboarding-card__button mt-4 oh-btn--shadow w-full mb-4"
-                                style="background-color: #31b46e1f; color: #1fad61"
-                                role="button"
-                            >
-                                {% trans "Load Demo Data" %}
-                                <ion-icon
-                                    class="ms-2"
-                                    name="arrow-forward-outline"
-                                ></ion-icon>
-                            </a>
-                        </div>
+                </div>
+
+                <!-- Right: Transparent Glass HR Illustration over Moving Video -->
+                <div class="hr-login-art">
+                    <svg viewBox="0 0 420 330" width="100%" style="max-width: 380px; height: auto; filter: drop-shadow(0 14px 28px rgba(0,0,0,0.32));" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <!-- Decorative gears -->
+                        <circle cx="348" cy="72" r="28" fill="color-mix(in srgb, var(--login-accent) 45%, #f59e0b)" opacity="0.45"/>
+                        <circle cx="348" cy="72" r="13" fill="rgba(255,255,255,0.22)"/>
+                        <circle cx="384" cy="112" r="14" fill="color-mix(in srgb, var(--login-accent) 45%, #f59e0b)" opacity="0.35"/>
+                        <!-- Main dashboard window -->
+                        <rect x="64" y="54" width="276" height="196" rx="16" fill="rgba(255,255,255,0.9)" stroke="rgba(255,255,255,0.65)" stroke-width="2"/>
+                        <path d="M64 70C64 61.1634 71.1634 54 80 54H324C332.837 54 340 61.1634 340 70V84H64V70Z" fill="var(--login-accent)" opacity="0.95"/>
+                        <circle cx="84" cy="69" r="4" fill="#ffffff" opacity="0.85"/>
+                        <circle cx="98" cy="69" r="4" fill="#ffffff" opacity="0.65"/>
+                        <circle cx="112" cy="69" r="4" fill="#ffffff" opacity="0.45"/>
+                        <!-- Dashboard cards inside window -->
+                        <rect x="84" y="102" width="142" height="22" rx="6" fill="#f1f5f9"/>
+                        <rect x="84" y="136" width="108" height="10" rx="5" fill="#cbd5e1"/>
+                        <rect x="84" y="156" width="132" height="10" rx="5" fill="#e2e8f0"/>
+                        <rect x="84" y="182" width="66" height="44" rx="10" fill="color-mix(in srgb, var(--login-accent) 14%, #ffffff)"/>
+                        <rect x="160" y="182" width="66" height="44" rx="10" fill="#ecfdf5"/>
+                        <!-- Checkmark list -->
+                        <rect x="246" y="102" width="74" height="28" rx="8" fill="#fef3c7"/>
+                        <circle cx="260" cy="116" r="7" fill="#f59e0b"/>
+                        <path d="M257 116L259.5 118.5L264 113.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="274" y="113" width="36" height="6" rx="3" fill="#d97706" opacity="0.55"/>
+                        <!-- Profile card 1 -->
+                        <rect x="246" y="142" width="74" height="40" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+                        <circle cx="264" cy="162" r="10" fill="#3b82f6" opacity="0.2"/>
+                        <circle cx="264" cy="159" r="4" fill="#1e3a8a"/>
+                        <path d="M257 169C258.5 165.5 269.5 165.5 271 169" stroke="#1e3a8a" stroke-width="2" stroke-linecap="round"/>
+                        <rect x="280" y="157" width="30" height="5" rx="2.5" fill="#94a3b8"/>
+                        <rect x="280" y="166" width="22" height="4" rx="2" fill="#cbd5e1"/>
+                        <!-- Profile card 2 -->
+                        <rect x="246" y="190" width="74" height="40" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+                        <circle cx="264" cy="210" r="10" fill="var(--login-accent)" opacity="0.18"/>
+                        <circle cx="264" cy="207" r="4" fill="var(--login-accent-dark)"/>
+                        <path d="M257 217C258.5 213.5 269.5 213.5 271 217" stroke="var(--login-accent-dark)" stroke-width="2" stroke-linecap="round"/>
+                        <rect x="280" y="205" width="30" height="5" rx="2.5" fill="#94a3b8"/>
+                        <rect x="280" y="214" width="22" height="4" rx="2" fill="#cbd5e1"/>
+                        <!-- Floating mini board on left -->
+                        <rect x="28" y="152" width="96" height="114" rx="14" fill="rgba(255,255,255,0.92)" stroke="rgba(255,255,255,0.7)" stroke-width="2"/>
+                        <circle cx="76" cy="184" r="16" fill="color-mix(in srgb, var(--login-accent) 16%, #ffffff)"/>
+                        <circle cx="76" cy="180" r="6" fill="#1e293b"/>
+                        <path d="M65 196C67 190 85 190 87 196" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+                        <rect x="46" y="212" width="60" height="8" rx="4" fill="#e2e8f0"/>
+                        <rect x="52" y="228" width="48" height="8" rx="4" fill="var(--login-accent)" opacity="0.75"/>
+                        <rect x="58" y="244" width="36" height="6" rx="3" fill="#cbd5e1"/>
+                        <!-- Floating attendance badge bottom right -->
+                        <rect x="268" y="242" width="118" height="48" rx="14" fill="rgba(255,255,255,0.92)" stroke="rgba(255,255,255,0.7)" stroke-width="2"/>
+                        <circle cx="290" cy="266" r="11" fill="#dcfce7"/>
+                        <path d="M285.5 266L288.5 269L294.5 263" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="308" y="259" width="62" height="6" rx="3" fill="#334155"/>
+                        <rect x="308" y="269" width="44" height="5" rx="2.5" fill="#94a3b8"/>
+                    </svg>
+                    <div class="hr-login-art__caption">
+                        <h2>{% trans "Streamlined HR & People Ops" %}</h2>
+                        <p>{% trans "Manage attendance, leave, and daily tasks from one unified workspace." %}</p>
                     </div>
-                    <div
-                        class="oh-modal"
-                        id="dataLoadAuthentication"
-                        role="dialog"
-                        aria-labelledby="dataLoadAuthenticationLabel"
-                        style="backdrop-filter: blur(8px)"
-                    >
-                        <div class="oh-modal__dialog">
-                            {% include "demo_database/auth_load_data.html" %}
-                        </div>
-                    </div>
-                {% endif %}
+                </div>
             </div>
         </div>
 
@@ -244,13 +541,11 @@
                 toggle.addEventListener('click', function (e) {
                     e.preventDefault();
                     const container = this.closest('.oh-password-input-container');
-
                     if (!container) return;
 
                     const passwordInput = container.querySelector('.oh-input--password');
                     const showIcon = container.querySelector('.oh-password-input__show-icon, .oh-passowrd-input__show-icon');
                     const hideIcon = container.querySelector('.oh-password-input__hide-icon, .oh-passowrd-input__hide-icon');
-
                     if (!passwordInput || !showIcon || !hideIcon) return;
 
                     if (passwordInput.type === 'password') {

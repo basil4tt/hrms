@@ -11,6 +11,7 @@ from base.templatetags.horillafilters import app_installed
 from base.views import object_delete, object_duplicate
 from employee import dashboard as emp_dashboard
 from employee import (
+    daily_todo,
     employee_settings,
     not_in_out_dashboard,
     policies,
@@ -34,6 +35,28 @@ from employee.models import DisciplinaryAction, Employee, EmployeeTag
 from horilla_documents.models import DocumentRequest
 
 urlpatterns = [
+    path("daily-todo/", daily_todo.daily_todo_view, name="daily-todo-view"),
+    path("daily-todo/items/", daily_todo.daily_todo_items, name="daily-todo-items"),
+    path(
+        "daily-todo/items/create/",
+        daily_todo.daily_todo_create,
+        name="daily-todo-create",
+    ),
+    path(
+        "daily-todo/items/<int:pk>/toggle/",
+        daily_todo.daily_todo_toggle,
+        name="daily-todo-toggle",
+    ),
+    path(
+        "daily-todo/items/<int:pk>/update/",
+        daily_todo.daily_todo_update,
+        name="daily-todo-update",
+    ),
+    path(
+        "daily-todo/items/<int:pk>/delete/",
+        daily_todo.daily_todo_delete,
+        name="daily-todo-delete",
+    ),
     path(
         "allocation-view/<int:pk>/",
         allocations.AllocationView.as_view(),

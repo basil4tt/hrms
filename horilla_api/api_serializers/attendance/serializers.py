@@ -124,12 +124,12 @@ class AttendanceRequestSerializer(serializers.ModelSerializer):
             attendance.is_validate_request = True
             if attendance.request_type != "create_request":
                 attendance.request_type = "update_request"
-            attendance.request_description = self.data["request_description"]
+            attendance.request_description = self.data.get("request_description", "")
             return attendance.save()
         new_instance = Attendance(**data)
         new_instance.is_validate_request = True
         new_instance.attendance_validated = False
-        new_instance.request_description = self.data["request_description"]
+        new_instance.request_description = self.data.get("request_description", "")
         new_instance.request_type = "create_request"
         new_instance.save()
         return new_instance

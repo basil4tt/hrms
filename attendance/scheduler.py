@@ -1,10 +1,15 @@
 import datetime
 from datetime import timedelta
 
+from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_noop
 
 from base.backends import logger
 from horilla.scheduling import register_job
+from notifications.signals import notify
 
 
 def auto_punch_out():
@@ -104,6 +109,129 @@ def create_work_record():
             logger.error(f"Failed to bulk create work records: {e}")
 
 
+MISSED_PUNCH_OUT_HOURS = 12
+
+
+def _resolve_activity_check_in_dt(activity):
+    """Return an aware check-in datetime for ``activity``, or None if incomplete."""
+    check_in_dt = activity.in_datetime
+    if check_in_dt is None:
+        in_date = activity.clock_in_date or activity.attendance_date
+        if not in_date or activity.clock_in is None:
+            return None
+        check_in_dt = datetime.datetime.combine(in_date, activity.clock_in)
+    if timezone.is_naive(check_in_dt):
+        check_in_dt = timezone.make_aware(
+            check_in_dt, timezone.get_current_timezone()
+        )
+    return check_in_dt
+
+
+def mark_missed_punch_out_absent(now=None):
+    """
+    Close check-ins left open for 12+ hours without check-out, mark the
+    employee absent for that attendance date, and notify the employee.
+    """
+    from attendance.models import (
+        Attendance,
+        AttendanceActivity,
+        AttendanceConflictResolution,
+        WorkRecords,
+    )
+    from horilla_auth.models import HorillaUser
+
+    current_time = now or timezone.now()
+    if timezone.is_naive(current_time):
+        current_time = timezone.make_aware(
+            current_time, timezone.get_current_timezone()
+        )
+    cutoff = current_time - timedelta(hours=MISSED_PUNCH_OUT_HOURS)
+
+    open_activities = (
+        AttendanceActivity.objects.filter(clock_out__isnull=True)
+        .select_related("employee_id", "employee_id__employee_user_id")
+        .order_by("attendance_date", "id")
+    )
+
+    sender = (
+        HorillaUser.objects.filter(username="Horilla Bot").only("id").first()
+        or HorillaUser.objects.filter(is_superuser=True).order_by("id").only("id").first()
+    )
+    processed_days = set()
+
+    for activity in open_activities:
+        check_in_dt = _resolve_activity_check_in_dt(activity)
+        if check_in_dt is None or check_in_dt > cutoff:
+            continue
+
+        employee = activity.employee_id
+        att_date = activity.attendance_date or activity.clock_in_date or check_in_dt.date()
+        out_date = activity.clock_in_date or att_date
+
+        try:
+            with transaction.atomic():
+                activity.clock_out = activity.clock_in
+                activity.clock_out_date = out_date
+                activity.out_datetime = check_in_dt
+                activity.save()
+
+                day_key = (employee.pk, att_date)
+                if day_key in processed_days:
+                    continue
+                processed_days.add(day_key)
+
+                attendance = Attendance.objects.filter(
+                    employee_id=employee, attendance_date=att_date
+                ).first()
+                if attendance is not None:
+                    attendance.attendance_clock_out_date = (
+                        attendance.attendance_clock_in_date or att_date
+                    )
+                    attendance.attendance_clock_out = (
+                        attendance.attendance_clock_in or activity.clock_in
+                    )
+                    attendance.attendance_worked_hour = "00:00"
+                    attendance.at_work_second = 0
+                    attendance.attendance_overtime = "00:00"
+                    attendance.overtime_second = 0
+                    attendance.attendance_validated = False
+                    attendance.save()
+
+                AttendanceConflictResolution.objects.update_or_create(
+                    employee_id=employee,
+                    date=att_date,
+                    defaults={
+                        "resolution": "absent",
+                        "conflict_type": "missed_punch_out",
+                    },
+                )
+                WorkRecords.objects.filter(
+                    employee_id=employee, date=att_date
+                ).update(message=str(_("Absent - Missed punch out")))
+
+                recipient = getattr(employee, "employee_user_id", None)
+                if recipient is not None:
+                    redirect_url = reverse("view-my-attendance")
+                    if attendance is not None:
+                        redirect_url = f"{redirect_url}?id={attendance.id}"
+                    notify.send(
+                        sender or recipient,
+                        recipient=recipient,
+                        verb=gettext_noop(
+                            "Missed punch out on %(attendance_date)s: you have been marked absent."
+                        ),
+                        verb_params={"attendance_date": str(att_date)},
+                        redirect=redirect_url,
+                        icon="alert-circle",
+                    )
+        except Exception:
+            logger.exception(
+                "Error marking missed punch out for employee_id=%s date=%s",
+                getattr(employee, "pk", None),
+                att_date,
+            )
+
+
 register_job(create_work_record, "interval", minutes=30, misfire_grace_time=3600 * 3)
 register_job(
     create_work_record,
@@ -117,6 +245,13 @@ register_job(
     auto_punch_out,
     "interval",
     job_id="auto_punch_out",
+    minutes=5,
+    misfire_grace_time=600,
+)
+register_job(
+    mark_missed_punch_out_absent,
+    "interval",
+    job_id="mark_missed_punch_out_absent",
     minutes=5,
     misfire_grace_time=600,
 )

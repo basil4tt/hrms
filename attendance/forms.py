@@ -688,6 +688,7 @@ class AttendanceRequestForm(BaseModelForm):
             self.fields["minimum_hour"].widget = forms.HiddenInput()
         self.fields["attendance_clock_out_date"].required = False
         self.fields["attendance_clock_out"].required = False
+        self.fields["request_description"].required = False
         if not self.instance.pk:
             self.fields["shift_id"].widget.attrs.update(
                 {
@@ -1249,6 +1250,7 @@ class BulkAttendanceRequestForm(BaseModelForm):
         request = getattr(horilla_middlewares._thread_locals, "request", None)
         employee = request.user.employee_get
         super().__init__(*args, **kwargs)
+        self.fields["request_description"].required = False
         if employee and hasattr(employee, "employee_work_info"):
             shift = employee.employee_work_info.shift_id
             self.fields["shift_id"].initial = shift

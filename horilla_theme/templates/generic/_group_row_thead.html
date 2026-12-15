@@ -8,15 +8,15 @@
     looking exactly like a non-sticky header. Literal inline style instead
     of trusting those classes.
 {% endcomment %}
-<thead class="sticky top-0" style="background: #fff; z-index: 1;">
-    <tr class="border-b border-[#ececec]">
+<thead class="sticky top-0" style="background: #f8fafc; z-index: 2;">
+    <tr class="border-b border-[#e2e8f0]">
         {% if bulk_select_option %}
-            <th class="text-sm font-medium text-left p-1.5 w-[30px]">
+            <th class="text-xs font-semibold text-left px-3 py-3 w-[38px]">
                 <div class="flex items-center justify-center">
                     <input
                         type="checkbox"
                         value=""
-                        class="bulk-list-table-row custom-checkbox w-4 h-4 bg-[#E9EDF7] rounded-sm text-primary-600 cursor-pointer"
+                        class="bulk-list-table-row custom-checkbox w-4 h-4 bg-white rounded text-primary-600 cursor-pointer"
                         title="{% trans 'Select All' %}"
                         {% if select_all_scope %}data-select-all-scope="{{ select_all_scope }}"{% endif %}
                         onchange="var isChecked = $(this).is(':checked');
@@ -35,13 +35,13 @@
         {% for cell in columns %}
             {% with cell_attr=header_attrs|get_item:cell.1 %}
                 <th
-                    class="text-sm font-medium text-left{% if not use_shared_colgroup %} min-w-[85px]{% endif %}"
+                    class="text-xs font-semibold text-left{% if not use_shared_colgroup %} min-w-[85px]{% endif %}"
                     id="{{view_id}}-{{ forloop.counter }}-{{cell.1}}-header"
                     {{cell_attr|safe}}
-                    {% if cell.2 and not cell_attr and not use_shared_colgroup %}style="min-width:180px;"{% endif %}
+                    {% if cell.2 and not cell_attr and not use_shared_colgroup %}style="min-width:190px;"{% endif %}
                 >
                     <div
-                        class="flex w-full gap-1.5 px-1.5 py-1.5 items-center min-w-0{% if forloop.last and not options and not option_method and not actions and not action_method %} justify-between{% endif %}{% for sort_map in sortby_mapping %}{% if sort_map.0 == cell.0 %}cursor-pointer{% endif %}{% endfor %}"
+                        class="flex w-full gap-1.5 px-1 py-0.5 items-center min-w-0{% if forloop.last and not options and not option_method and not actions and not action_method %} justify-between{% endif %}{% for sort_map in sortby_mapping %}{% if sort_map.0 == cell.0 %}cursor-pointer{% endif %}{% endfor %}"
                         {% for sort_map in sortby_mapping %}
                             {% if sort_map.0 == cell.0 %}
                                 hx-get="{{search_url}}?{{saved_filters.urlencode}}&{{sortby_key}}={{sort_map.1}}&filter_applied=on"
@@ -51,23 +51,25 @@
                             {% endif %}
                         {% endfor %}
                         {{cell_attr|safe}}
-                        {% if cell.2 and not cell_attr and not use_shared_colgroup %}style="min-width:180px;"{% endif %}
+                        {% if cell.2 and not cell_attr and not use_shared_colgroup %}style="min-width:190px;"{% endif %}
                     >
                         <div class="flex gap-1.5 items-center min-w-0">
                         {% for sort_map in sortby_mapping %}
                             {% if sort_map.0 == cell.0 %}
-                                <span
-                                    class="text-xs flex items-center text-primary-600"
-                                >
-                                    {% if request.sort_order == "asc" and request.sort_key == sort_map.1 %}
+                                {% if request.sort_order == "asc" and request.sort_key == sort_map.1 %}
+                                    <span class="text-xs flex items-center text-primary-600">
                                         <i class="fa-solid fa-arrow-down"></i>
-                                    {% elif request.sort_order == "desc" and request.sort_key == sort_map.1 %}
+                                    </span>
+                                {% elif request.sort_order == "desc" and request.sort_key == sort_map.1 %}
+                                    <span class="text-xs flex items-center text-primary-600">
                                         <i class="fa-solid fa-arrow-up"></i>
-                                    {% else %}
+                                    </span>
+                                {% else %}
+                                    <span class="hlv-sort-idle flex items-center">
                                         <i class="fa-solid fa-arrow-up"></i>
                                         <i class="fa-solid fa-arrow-down"></i>
-                                    {% endif %}
-                                </span>
+                                    </span>
+                                {% endif %}
                             {% endif %}
                         {% endfor %}
 
@@ -100,8 +102,8 @@
             {% endwith %}
         {% endfor %}
         {% if options or option_method %}
-            <th class="option-col-header text-sm font-medium{% if not use_shared_colgroup %} min-w-[85px]{% endif %}" {{header_attrs.option|safe}}>
-                <div class="p-1.5 flex items-center justify-center gap-1">
+            <th class="option-col-header text-xs font-semibold{% if not use_shared_colgroup %} min-w-[85px]{% endif %}" {{header_attrs.option|safe}}>
+                <div class="px-1 py-0.5 flex items-center justify-center gap-1">
                     <span class="flex-1 text-center">{% trans "Options" %}</span>
                     {% if show_toggle_form and not actions and not action_method %}
                         <button
@@ -128,10 +130,10 @@
         {% endif %}
         {% if actions or action_method %}
             <th
-                class="stickyright action-col-header text-sm font-medium{% if not use_shared_colgroup %} min-w-[85px]{% endif %}"
+                class="stickyright action-col-header text-xs font-semibold{% if not use_shared_colgroup %} min-w-[85px]{% endif %}"
                 {{header_attrs.action|safe}}
             >
-                <div class="p-1.5 flex items-center justify-center gap-1">
+                <div class="px-1 py-0.5 flex items-center justify-center gap-1">
                     <span class="flex-1 text-center">{% trans "Actions" %}</span>
                     {% if show_toggle_form %}
                         <button

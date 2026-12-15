@@ -10,12 +10,12 @@
     </script>
 {% endif %}
 
-<div class="flex flex-wrap justify-between items-center gap-2 mb-1.5 {{ margin_class|default:'ml-2 mr-2' }} {{ extra_class|default:'' }}">
+<div class="flex flex-wrap justify-between items-center gap-2.5 mb-3 {{ margin_class|default:'mx-1' }} {{ extra_class|default:'' }}">
     {% if bulk_select_option %}
-    <div class="flex flex-nowrap gap-1 items-center flex-shrink-0">
+    <div class="flex flex-nowrap gap-2 items-center flex-shrink-0">
         <button
             type="button"
-            class="d-none quick-bulk-action px-4 py-2 bg-transparent border border-primary-600 text-primary-600 rounded-md text-xs hover:bg-primary-600 hover:text-white transition duration-300"
+            class="d-none quick-bulk-action px-3.5 py-1.5 bg-white border border-[#e2e8f0] text-[#334155] rounded-lg text-xs font-medium hover:border-primary-600 hover:text-primary-600 hover:bg-primary-100/40 transition duration-200"
             id="unselect_{{ view_id }}"
             onclick="clearSelection('{{ selected_instances_key_id }}');
         selectSelected('#{{ root_view_id|default:view_id|safe }}','{{ selected_instances_key_id }}');
@@ -37,7 +37,7 @@
                 data-total-count="{{ queryset.paginator.count }}"
                 data-select-url="{{ request.get_full_path }}"
                 data-store-key="{{ selected_instances_key_id }}"
-                class="quick-bulk-action px-4 py-2 bg-transparent border border-primary-600 text-primary-600 rounded-md text-xs hover:bg-primary-600 hover:text-white transition duration-300"
+                class="quick-bulk-action px-3.5 py-1.5 bg-white border border-[#e2e8f0] text-[#334155] rounded-lg text-xs font-medium hover:border-primary-600 hover:text-primary-600 hover:bg-primary-100/40 transition duration-200"
                 onclick="hlvSelectAllRecords(this, '#{{ root_view_id|default:view_id|safe }}', '{{ selected_instances_key_id }}')"
             >
                 <span class="label">{% trans 'Select' %}</span>
@@ -51,7 +51,7 @@
                 data-total-count="{{ grouped_select_total }}"
                 data-select-url="{{ request.get_full_path }}"
                 data-store-key="{{ selected_instances_key_id }}"
-                class="quick-bulk-action px-4 py-2 bg-transparent border border-primary-600 text-primary-600 rounded-md text-xs hover:bg-primary-600 hover:text-white transition duration-300"
+                class="quick-bulk-action px-3.5 py-1.5 bg-white border border-[#e2e8f0] text-[#334155] rounded-lg text-xs font-medium hover:border-primary-600 hover:text-primary-600 hover:bg-primary-100/40 transition duration-200"
                 onclick="hlvSelectAllRecords(this, '#{{ root_view_id|default:view_id|safe }}', '{{ selected_instances_key_id }}')"
             >
                 <span class="label">{% trans 'Select' %}</span>
@@ -64,7 +64,7 @@
                 data-total-count="{{ select_total_count|default:queryset.paginator.count }}"
                 data-select-ids="{{ select_all_ids|default:'[]' }}"
                 data-store-key="{{ selected_instances_key_id }}"
-                class="quick-bulk-action px-4 py-2 bg-transparent border border-primary-600 text-primary-600 rounded-md text-xs hover:bg-primary-600 hover:text-white transition duration-300"
+                class="quick-bulk-action px-3.5 py-1.5 bg-white border border-[#e2e8f0] text-[#334155] rounded-lg text-xs font-medium hover:border-primary-600 hover:text-primary-600 hover:bg-primary-100/40 transition duration-200"
                 onclick="hlvSelectAllRecords(this, '#{{ root_view_id|default:view_id|safe }}', '{{ selected_instances_key_id }}')"
             >
                 <span class="label">{% trans 'Select' %}</span>
@@ -86,7 +86,7 @@
         {% if bulk_path and bulk_update %}
             <button
                 id="bulk_udate_{{ view_id }}"
-                class="d-none quick-bulk-action px-4 py-2 bg-transparent border border-success text-success rounded-md text-xs hover:bg-success hover:text-white transition duration-300"
+                class="d-none quick-bulk-action px-3.5 py-1.5 bg-white border border-success text-success rounded-lg text-xs font-medium hover:bg-success hover:text-white transition duration-200"
                 data-toggle="oh-modal-toggle"
                 data-target="#bulkUpdateModal{{ view_id|safe }}"
                 onclick="ids = $('#{{ selected_instances_key_id }}').attr('data-ids')
@@ -105,7 +105,7 @@
             <button
                 type="button"
                 id="bulk_delete_{{ view_id }}"
-                class="d-none quick-bulk-action js-bulk-delete-assets px-4 py-2 bg-transparent border border-danger text-danger rounded-md text-xs hover:bg-danger hover:text-white transition duration-300"
+                class="d-none quick-bulk-action js-bulk-delete-assets px-3.5 py-1.5 bg-white border border-danger text-danger rounded-lg text-xs font-medium hover:bg-danger hover:text-white transition duration-200"
                 data-delete-url="{{ bulk_delete_url }}"
                 data-selected-key="{{ selected_instances_key_id }}"
                 data-view-id="{{ root_view_id|default:view_id }}"
@@ -155,7 +155,7 @@
                 <div class="relative flex-shrink-0" x-data="{ open: false }">
                     <button
                         @click="open = !open"
-                        class="px-4 py-2 bg-white border border-primary-500 hover:border-primary-600 rounded-md text-xs flex gap-1 items-center whitespace-nowrap transition duration-300"
+                        class="px-3.5 py-1.5 bg-white border border-[#e2e8f0] hover:border-primary-600 rounded-lg text-xs font-medium text-[#475569] flex gap-1.5 items-center whitespace-nowrap shadow-sm transition duration-200"
                     >
                         <ion-icon name="funnel-outline"></ion-icon>
                         {% trans "Quick filter" %}
@@ -164,12 +164,12 @@
                     <div
                         x-show="open"
                         @click.outside="open = false"
-                        class="absolute right-0 mt-1 z-20 bg-white border border-[#e6e6e6] rounded-md shadow-lg p-2 flex flex-col gap-1 min-w-[200px] max-h-64 overflow-y-auto"
+                        class="absolute right-0 mt-1 z-20 bg-white border border-[#e2e8f0] rounded-xl shadow-lg p-2 flex flex-col gap-1 min-w-[200px] max-h-64 overflow-y-auto"
                     >
                         {% if show_quick_date_filters %}
                             {% for label, attrs in quick_date_filters %}
                                 <button
-                                    class="px-3 py-2 text-xs text-left whitespace-nowrap transition duration-300 hover:bg-primary-100 hover:border-primary-600 rounded-md"
+                                    class="px-3 py-2 text-xs text-left whitespace-nowrap transition duration-200 hover:bg-primary-100 hover:border-primary-600 rounded-lg"
                                     {{ attrs|safe }}
                                     @click="open = false"
                                 >
@@ -186,10 +186,10 @@
             {% if not hide_row_status_indications %}
                 {% for indication in row_status_indications %}
                     <button
-                        class="oh-row-status-indication px-4 py-2 bg-[white] border border-primary-500 hover:border-primary-600 rounded-md text-xs flex gap-2 items-center flex-shrink-0 whitespace-nowrap transition duration-300"
+                        class="oh-row-status-indication px-3.5 py-1.5 bg-white border border-[#e2e8f0] hover:border-primary-600 rounded-lg text-xs text-[#475569] flex gap-2 items-center flex-shrink-0 whitespace-nowrap transition duration-200"
                         {{ indication.2|safe }}
                     >
-                        <span class="h-3 w-3 rounded-full flex {{ indication.0 }}"></span>{{ indication.1 }}
+                        <span class="h-2.5 w-2.5 rounded-full flex {{ indication.0 }}"></span>{{ indication.1 }}
                     </button>
                 {% endfor %}
             {% endif %}
@@ -197,7 +197,7 @@
     {% endif %}
         {% if not hide_pagination %}
         {% if queryset.has_previous or queryset.has_next %}
-            <div class="hlv-pagination inline-flex items-center h-8 gap-0.5 bg-white border border-primary-500 rounded-md px-1 flex-shrink-0">
+            <div class="hlv-pagination inline-flex items-center h-[34px] gap-0.5 bg-white border border-[#e2e8f0] rounded-lg px-1 flex-shrink-0">
                 <button
                     type="button"
                     class="w-7 h-7 flex items-center justify-center rounded text-xs leading-none transition duration-300 {% if queryset.has_previous %}text-[#666] hover:bg-[#f5f5f5]{% else %}text-[#ccc] cursor-not-allowed{% endif %}"

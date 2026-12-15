@@ -7,89 +7,104 @@
         --sidebar-accent-dark: {{ theme_obj.primary_700|default:'#c73f2a' }};
         --sidebar-accent-soft: {{ theme_obj.primary_100|default:'#FEF6F5' }};
     }
-    /* === Sidebar collapse / expand === */
+    /* === Modern Minimal Light Sidebar === */
     #sidebar {
         width: 4rem !important; /* 64 px — collapsed default */
         overflow: hidden !important;
+        background: #ffffff !important;
+        border-right: 1px solid #eef2f6 !important;
         transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
     }
-    #sidebar:hover,
+    body.dark #sidebar {
+        background: #111827 !important;
+        border-right-color: #1f2937 !important;
+    }
     #sidebar.sidebar-pinned {
-        width: 13rem !important; /* 208 px — expanded */
+        width: 13.75rem !important; /* 220 px — expanded */
     }
 
-    /* Labels & chevron: invisible when collapsed, fade in when expanded */
+    /* Labels & chevron: hidden in icon-only mode, visible when expanded */
     .oh-sidebar-label,
     .sidebar-chevron {
         white-space: nowrap;
         opacity: 0 !important;
         pointer-events: none !important;
-        transition: opacity 0.12s ease !important;
+        transition: opacity 0.12s ease, transform 0.15s ease !important;
     }
-    #sidebar:hover .oh-sidebar-label,
     #sidebar.sidebar-pinned .oh-sidebar-label,
-    #sidebar:hover .sidebar-chevron,
     #sidebar.sidebar-pinned .sidebar-chevron {
         opacity: 1 !important;
         pointer-events: auto !important;
         transition-delay: 0.06s;
     }
 
-    /* Version marker. The nav above is a fixed calc() height and #sidebar is
-       overflow:hidden, so this block only exists on screen because that height
-       leaves room for it -- change one and change the other.
-
-       The word "Version" is hidden rather than faded when collapsed:
-       .oh-sidebar-label uses opacity, which keeps the text occupying width, and
-       in a 4rem rail that pushes the number itself out of view. Only the number
-       survives the collapse, centred. */
+    /* Version marker */
     .sidebar-version__label {
         display: none;
     }
-    #sidebar:hover .sidebar-version__label,
     #sidebar.sidebar-pinned .sidebar-version__label {
         display: inline;
     }
-    #sidebar:not(:hover):not(.sidebar-pinned) .sidebar-version {
+    #sidebar:not(.sidebar-pinned) .sidebar-version {
         text-align: center;
         padding-left: 0.25rem;
         padding-right: 0.25rem;
     }
 
-    /* Hide open accordion subnavs when sidebar is collapsed so they
-       don't bleed through the narrow sidebar as clipped text */
-    #sidebar:not(:hover):not(.sidebar-pinned) .sidebar-subnav:not(.hidden) {
+    /* Hide open accordion subnavs when sidebar is collapsed */
+    #sidebar:not(.sidebar-pinned) .sidebar-subnav:not(.hidden) {
         display: none !important;
     }
 
-    /* Current-page label / chevron: solid fill → white text */
+    /* Header divider */
+    #sidebar .sidebar-header-row {
+        padding-bottom: 0.875rem;
+        margin-bottom: 0.75rem !important;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    body.dark #sidebar .sidebar-header-row {
+        border-bottom-color: #1f2937;
+    }
+    #sidebar:not(.sidebar-pinned) .sidebar-header-row {
+        border-bottom-color: transparent;
+    }
+
+    /* Inactive labels */
+    #sidebar .sideboxmain .oh-sidebar-label {
+        color: #475569;
+    }
+    body.dark #sidebar .sideboxmain .oh-sidebar-label {
+        color: #cbd5e1;
+    }
+
+    /* Active / current page label */
     .sideboxmain.sidebox-current .oh-sidebar-label {
-        color: #fff;
+        color: var(--sidebar-accent) !important;
+        font-weight: 600;
+    }
+    body.dark .sideboxmain.sidebox-current .oh-sidebar-label {
+        color: #ffffff !important;
     }
     .sideboxmain.sidebox-current .sidebar-chevron {
-        transform: rotate(180deg);
-        color: #fff;
+        color: var(--sidebar-accent) !important;
     }
-    /* Hover label: soft tint → accent text (distinct from the solid current page) */
-    .sideboxmain.sidebox-active:not(.sidebox-current) .oh-sidebar-label {
-        color: var(--sidebar-accent);
+    body.dark .sideboxmain.sidebox-current .sidebar-chevron {
+        color: #ffffff !important;
     }
-    body.dark .sideboxmain.sidebox-active:not(.sidebox-current) .oh-sidebar-label {
-        color: #e5e7eb;
-    }
-    /* Same label treatment for plain-hover items (e.g. Dashboard) that have no
-       JS-managed 'sidebox-active' class — keeps hover styling consistent
-       across every sidebar entry. */
+
+    /* Hover label */
+    .sideboxmain.sidebox-active:not(.sidebox-current) .oh-sidebar-label,
     .sideboxmain:hover:not(.sidebox-current) .oh-sidebar-label {
         color: var(--sidebar-accent);
     }
+    body.dark .sideboxmain.sidebox-active:not(.sidebox-current) .oh-sidebar-label,
     body.dark .sideboxmain:hover:not(.sidebox-current) .oh-sidebar-label {
-        color: #e5e7eb;
+        color: #f8fafc;
     }
 
     /* Main content margin: tracks sidebar pin state */
     .oh-main-content {
-        margin-left: 4rem; /* narrow when collapsed */
+        margin-left: 4rem;
         transition: margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
@@ -100,17 +115,16 @@
         transition: left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     }
     #sidebar.sidebar-pinned ~ .oh-main-content .oh-main-header {
-        left: 13rem;
+        left: 13.75rem;
     }
 
-    /* Floating action button: track sidebar width (collapsed / hover / pinned) */
+    /* Floating action button: track sidebar width */
     #sidebar ~ #floating-buttons .fab-container {
         left: 4rem;
         transition: left 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s ease, box-shadow 0.3s ease;
     }
-    #sidebar:hover ~ #floating-buttons .fab-container,
     #sidebar.sidebar-pinned ~ #floating-buttons .fab-container {
-        left: 13rem;
+        left: 13.75rem;
     }
 
     /* Company name / link in sidebar header */
@@ -176,150 +190,160 @@
         display: block;
     }
 
-    /* Module button transitions */
-    .sideboxmain {
-        transition: background-color 0.18s ease, box-shadow 0.18s ease;
+    /* Module button: transparent minimal rows + subtle icon chip + left indicator bar */
+    #sidebar .sideboxmain {
+        position: relative;
+        background-color: transparent !important;
+        border-radius: 10px;
+        transition: background-color 0.16s ease, color 0.16s ease;
     }
-    /* sidebox-active = hover-only indicator (cleared on mouseleave) → soft accent tint + accent text.
-       sidebox-current = current page (persists) → solid accent fill + white text/icon.
-       Both derive from the selected company theme color via the --sidebar-accent vars. */
-    /* Hover indicator (temporary): soft tint, no elevation.
-       :not(.sidebox-current) so the current page keeps its solid fill even while hovered. */
-    .sideboxmain.sidebox-active:not(.sidebox-current) {
-        background-color: var(--sidebar-accent-soft) !important;
-        box-shadow: none;
+    #sidebar .sideboxmain::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 7px;
+        bottom: 7px;
+        width: 3.5px;
+        border-radius: 0 4px 4px 0;
+        background-color: var(--sidebar-accent);
+        opacity: 0;
+        transform: scaleY(0.4);
+        transition: opacity 0.16s ease, transform 0.16s ease;
     }
-    body.dark .sideboxmain.sidebox-active:not(.sidebox-current) {
-        background-color: rgba(255, 255, 255, 0.08) !important;
+    #sidebar .sidebar-icon-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background-color: #f1f5f9;
+        flex-shrink: 0;
+        transition: background-color 0.16s ease;
     }
-    /* Plain-hover (top-level links like Dashboard with no JS-managed
-       'sidebox-active' class) — mirrors the soft-tint hover above. */
-    body.dark .sideboxmain:hover:not(.sidebox-current) {
-        background-color: rgba(255, 255, 255, 0.08) !important;
-    }
-    /* Current page (persistent): solid accent fill + subtle elevation. */
-    .sideboxmain.sidebox-current {
-        background-color: var(--sidebar-accent) !important;
-        box-shadow: 0 4px 14px -4px rgba(20, 20, 30, 0.25);
-    }
-    body.dark .sideboxmain.sidebox-current {
-        background-color: var(--sidebar-accent-dark) !important;
+    body.dark #sidebar .sidebar-icon-chip {
+        background-color: rgba(255, 255, 255, 0.06);
     }
 
-    /* Submenu link hover (flyout + expanded accordion) — theme-tinted so it's
-       clearly visible instead of the near-white Tailwind hover:bg-gray-50.
-       No !important: id-scoped specificity beats the utility class in light
-       mode, while the dark rule below still wins under body.dark. */
+    /* Hover indicator (temporary): subtle soft row */
+    #sidebar .sideboxmain.sidebox-active:not(.sidebox-current),
+    #sidebar .sideboxmain:hover:not(.sidebox-current) {
+        background-color: #f8fafc !important;
+        box-shadow: none;
+    }
+    #sidebar .sideboxmain.sidebox-active:not(.sidebox-current) .sidebar-icon-chip,
+    #sidebar .sideboxmain:hover:not(.sidebox-current) .sidebar-icon-chip {
+        background-color: color-mix(in srgb, var(--sidebar-accent) 12%, transparent);
+    }
+    body.dark #sidebar .sideboxmain.sidebox-active:not(.sidebox-current),
+    body.dark #sidebar .sideboxmain:hover:not(.sidebox-current) {
+        background-color: rgba(255, 255, 255, 0.05) !important;
+    }
+
+    /* Current page (persistent): soft accent pill + left indicator bar + solid icon chip */
+    #sidebar .sideboxmain.sidebox-current {
+        background-color: color-mix(in srgb, var(--sidebar-accent) 10%, transparent) !important;
+        box-shadow: none;
+    }
+    #sidebar .sideboxmain.sidebox-current::before {
+        opacity: 1;
+        transform: scaleY(1);
+    }
+    #sidebar .sideboxmain.sidebox-current .sidebar-icon-chip {
+        background-color: var(--sidebar-accent);
+        box-shadow: 0 3px 10px -2px color-mix(in srgb, var(--sidebar-accent) 45%, transparent);
+    }
+    body.dark #sidebar .sideboxmain.sidebox-current {
+        background-color: color-mix(in srgb, var(--sidebar-accent) 22%, transparent) !important;
+    }
+    body.dark #sidebar .sideboxmain.sidebox-current .sidebar-icon-chip {
+        background-color: var(--sidebar-accent-dark);
+    }
+
+    /* Submenu link hover & active */
     #sidebarFlyout .sidebar-subnav-link:hover,
     #sidebar .sidebar-subnav-link:hover {
         background-color: var(--sidebar-accent-soft);
         color: var(--sidebar-accent) !important;
     }
-
-    /* Active submenu link highlight: solid accent fill, matching the
-       parent item's .sidebox-current weight so the active submenu reads
-       as clearly "selected" rather than a faint tint. */
     .oh-sidebar-active-link {
-        background-color: var(--sidebar-accent) !important;
-        color: #ffffff !important;
+        background-color: color-mix(in srgb, var(--sidebar-accent) 12%, transparent) !important;
+        color: var(--sidebar-accent) !important;
         font-weight: 600;
-        box-shadow: 0 4px 14px -4px rgba(20, 20, 30, 0.25);
+        box-shadow: none;
     }
-
-    /* Dark mode: mirror light-mode contrast — solid accent fill + bright text */
     body.dark #sidebar .sidebar-subnav-link:hover {
         background-color: rgba(255, 255, 255, 0.06) !important;
         color: #e5e7eb !important;
     }
     body.dark #sidebar .oh-sidebar-active-link {
-        background-color: var(--sidebar-accent-dark) !important;
+        background-color: color-mix(in srgb, var(--sidebar-accent) 25%, transparent) !important;
         color: #ffffff !important;
         font-weight: 600;
-        box-shadow: 0 4px 14px -4px rgba(20, 20, 30, 0.25);
     }
 
-    /* Make icons visible: dark-gray by default (also on hover, where the soft
-       tint background keeps them readable), white only on the current page's
-       solid accent fill. Overrides the hardcoded fill="#ffffff" and Tailwind
-       group-hover utilities that would otherwise leave icons invisible. */
+    /* Icons: slate-gray at rest, white inside solid accent chip when active */
     #sidebar nav .sideboxmain img,
     #sidebar nav .sideboxmain svg:not(.sidebar-chevron) {
-        filter: brightness(0) opacity(0.55) !important;
-        transition: filter 0.18s ease !important;
+        filter: brightness(0) opacity(0.58) !important;
+        transition: filter 0.16s ease !important;
     }
     #sidebar nav .sideboxmain.sidebox-current img,
     #sidebar nav .sideboxmain.sidebox-current svg:not(.sidebar-chevron) {
-        filter: brightness(0) invert(1) !important;
+        filter: brightness(0) invert(1) opacity(1) !important;
     }
-
-    /* Dark mode: the resting `brightness(0)` (pure black) icons are invisible on
-       the dark sidebar. Invert to a muted light glyph at rest (also on hover, over
-       the subtle white-overlay tint), full white on the current page's solid fill. */
     body.dark #sidebar nav .sideboxmain img,
     body.dark #sidebar nav .sideboxmain svg:not(.sidebar-chevron) {
-        filter: brightness(0) invert(1) opacity(0.65) !important;
+        filter: brightness(0) invert(1) opacity(0.7) !important;
     }
     body.dark #sidebar nav .sideboxmain.sidebox-current img,
     body.dark #sidebar nav .sideboxmain.sidebox-current svg:not(.sidebar-chevron) {
         filter: brightness(0) invert(1) opacity(1) !important;
     }
 
-    /* Collapsed: minimal horizontal padding → 56 px inner width for icon circles.
-       0.25 rem (4 px) each side gives the 2.5 rem (40 px) circle 8 px breathing
-       room per side, and removes the scrollbar-width problem on Windows. */
-    #sidebar:not(:hover):not(.sidebar-pinned) > div {
+    /* Collapsed (icon-only): minimal horizontal padding */
+    #sidebar:not(.sidebar-pinned) > div {
         padding-right: 0.25rem !important;
         padding-left: 0.25rem !important;
     }
 
-    /* Collapsed: increase spacing between icon circles from 4 px to 10 px. */
-    #sidebar:not(:hover):not(.sidebar-pinned) nav > * + * {
+    #sidebar:not(.sidebar-pinned) nav > * + * {
         margin-top: 0.625rem !important;
     }
 
-    /* Collapsed: hide the scrollbar so it doesn't consume horizontal space
-       and clip the right edge of circles on Windows / Linux. */
-    #sidebar:not(:hover):not(.sidebar-pinned) nav {
+    #sidebar:not(.sidebar-pinned) nav {
         scrollbar-width: none;
         -ms-overflow-style: none;
     }
-    #sidebar:not(:hover):not(.sidebar-pinned) nav::-webkit-scrollbar {
+    #sidebar:not(.sidebar-pinned) nav::-webkit-scrollbar {
         display: none;
     }
 
-    /* Collapsed header: centre the row and collapse the gap so the logo
-       sits alone, centred, with no phantom space from the hidden hamburger. */
-    #sidebar:not(:hover):not(.sidebar-pinned) > div > div:first-child {
+    /* Collapsed header: center the toggle button cleanly at the top */
+    #sidebar:not(.sidebar-pinned) > div > div:first-child {
         justify-content: center !important;
         gap: 0 !important;
     }
-    #sidebar:not(:hover):not(.sidebar-pinned) > div > div:first-child > div {
-        flex: 0 0 auto !important;
-        justify-content: center !important;
-        gap: 0 !important;
-    }
-
-    /* Collapsed: hide the hamburger (pin button); user hovers to expand, then
-       clicks the hamburger that appears in expanded state. */
-    #sidebar:not(:hover):not(.sidebar-pinned) #sidebarPinBtn {
+    #sidebar:not(.sidebar-pinned) .sidebar-header-company {
         display: none !important;
     }
-
-    /* Collapsed: show the brand logo centred at the top of the rail, overriding
-       the general oh-sidebar-label opacity:0 rule just for this element. */
-    #sidebar:not(:hover):not(.sidebar-pinned) > div > div:first-child img.oh-sidebar-label {
-        flex: 0 0 auto !important;
-        width: 2rem !important;
-        height: 2rem !important;
-        overflow: visible !important;
-        opacity: 1 !important;
+    #sidebar:not(.sidebar-pinned) #sidebarPinBtn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 9999px;
+        background-color: #f1f5f9;
+        color: #475569;
+    }
+    body.dark #sidebar:not(.sidebar-pinned) #sidebarPinBtn {
+        background-color: rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
     }
 
-    /* Collapsed: circular icon buttons — full-circle, centred within the 48 px
-       inner container with 4 px breathing room each side.
-       The oh.css gray background is preserved (no override here) so buttons
-       look identical to the reference design: gray circles, active = red circle. */
-    #sidebar:not(:hover):not(.sidebar-pinned) .sideboxmain {
+    /* Collapsed: circular icon-only buttons */
+    #sidebar:not(.sidebar-pinned) .sideboxmain {
         justify-content: center !important;
         width: 2.5rem !important;
         height: 2.5rem !important;
@@ -328,20 +352,38 @@
         overflow: hidden !important;
         gap: 0 !important;
         border-radius: 9999px !important;
+        background-color: #f1f5f9 !important;
+    }
+    #sidebar:not(.sidebar-pinned) .sideboxmain::before {
+        display: none !important;
+    }
+    #sidebar:not(.sidebar-pinned) .sideboxmain.sidebox-current {
+        background-color: var(--sidebar-accent) !important;
+    }
+    #sidebar:not(.sidebar-pinned) .sidebar-icon-chip {
+        background-color: transparent !important;
+        box-shadow: none !important;
+    }
+    body.dark #sidebar:not(.sidebar-pinned) .sideboxmain:not(.sidebox-current) {
+        background-color: rgba(255, 255, 255, 0.06) !important;
     }
 
-    /* Collapse label/chevron to zero-width so justify-content:center only sees
-       the icon. The invisible label still occupies flex space without this. */
-    #sidebar:not(:hover):not(.sidebar-pinned) .oh-sidebar-label,
-    #sidebar:not(:hover):not(.sidebar-pinned) .sidebar-chevron {
+    /* Collapse label/chevron to zero-width in icon-only mode */
+    #sidebar:not(.sidebar-pinned) .oh-sidebar-label,
+    #sidebar:not(.sidebar-pinned) .sidebar-chevron {
         flex: 0 0 0 !important;
         width: 0 !important;
         overflow: hidden !important;
     }
 
-    /* Chevron hidden — accordion is replaced by hover flyout */
+    /* Subtle right chevron on expandable modules */
     .sidebar-chevron {
-        display: none !important;
+        color: #94a3b8;
+    }
+    .sideboxmain.sidebox-active .sidebar-chevron,
+    .sideboxmain:hover .sidebar-chevron {
+        color: var(--sidebar-accent);
+        transform: translateX(2px);
     }
 
     /* Flyout submenu panel */
@@ -382,10 +424,10 @@
         color: {{ theme_obj.primary_600|default:"#E54F38" }} !important;
     }
     #sidebarFlyout a.sidebar-subnav-link.oh-sidebar-active-link {
-        background-color: var(--sidebar-accent) !important;
-        color: #ffffff !important;
+        background-color: color-mix(in srgb, var(--sidebar-accent) 12%, transparent) !important;
+        color: var(--sidebar-accent) !important;
         font-weight: 600;
-        box-shadow: 0 4px 14px -4px rgba(20, 20, 30, 0.25);
+        box-shadow: none;
     }
     body.dark #sidebarFlyout a.sidebar-subnav-link {
         color: #d1d5db;
@@ -509,6 +551,20 @@
             overflow: hidden !important;
             gap: 0 !important;
             border-radius: 9999px !important;
+            background-color: #f1f5f9 !important;
+        }
+        #sidebar .sideboxmain::before {
+            display: none !important;
+        }
+        #sidebar .sideboxmain.sidebox-current {
+            background-color: var(--sidebar-accent) !important;
+        }
+        #sidebar .sidebar-icon-chip {
+            background-color: transparent !important;
+            box-shadow: none !important;
+        }
+        body.dark #sidebar .sideboxmain:not(.sidebox-current) {
+            background-color: rgba(255, 255, 255, 0.06) !important;
         }
         #sidebar .oh-sidebar-label,
         #sidebar .sidebar-chevron {
@@ -519,24 +575,28 @@
         #sidebar .sidebar-subnav:not(.hidden) {
             display: none !important;
         }
-        #sidebar:not(:hover) #sidebarPinBtn {
+        #sidebar #sidebarPinBtn {
             display: none !important;
+        }
+        #sidebar .sidebar-header-company {
+            display: flex !important;
         }
     }
 </style>
 <div id="sidebar" class="fixed inset-y-0 left-0 bg-white border-r border-r-dark-50 z-50">
     <div class="p-4">
-        <!-- Header: hamburger pin toggle + company logo -->
-        <div class="flex items-center gap-3 mb-6">
+        <!-- Header: sidebar toggle button + company logo -->
+        <div class="sidebar-header-row flex items-center gap-3 mb-4">
             <button
                 id="sidebarPinBtn"
-                title="{% trans 'Lock sidebar open' %}"
-                aria-label="{% trans 'Lock sidebar open' %}"
-                data-pin-label="{% trans 'Lock sidebar open' %}"
-                data-unpin-label="{% trans 'Unlock sidebar (auto-collapses on hover-out)' %}"
-                class="flex-shrink-0 p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors duration-150"
+                type="button"
+                title="{% trans 'Collapse sidebar to icons' %}"
+                aria-label="{% trans 'Collapse sidebar to icons' %}"
+                data-pin-label="{% trans 'Expand sidebar' %}"
+                data-unpin-label="{% trans 'Collapse sidebar to icons' %}"
+                class="flex-shrink-0 p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors duration-150"
             >
-                <!-- Unlocked padlock: shown when the sidebar is NOT pinned (hover-to-expand mode) -->
+                <!-- Expand icon: shown when sidebar is collapsed to icons only -->
                 <svg
                     class="sidebar-lock-open w-5 h-5"
                     fill="none"
@@ -545,13 +605,9 @@
                     viewBox="0 0 24 24"
                     aria-hidden="true"
                 >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M13.5 10.5V6.75a4.5 4.5 0 1 1 9 0v3.75M3.75 21.75h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H3.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                    />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12m4.5-3.75L20.25 12l-3.75-3.75" />
                 </svg>
-                <!-- Locked padlock: shown when the sidebar IS pinned (locked open) -->
+                <!-- Collapse icon: shown when sidebar is expanded -->
                 <svg
                     class="sidebar-lock-closed w-5 h-5"
                     fill="none"
@@ -560,14 +616,10 @@
                     viewBox="0 0 24 24"
                     aria-hidden="true"
                 >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                    />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
                 </svg>
             </button>
-            <div class="flex items-center gap-2 min-w-0 flex-1">
+            <div class="sidebar-header-company flex items-center gap-2 min-w-0 flex-1">
                 {% if request.session.selected_company_instance %}
                     <img
                         src="{% if request.session.selected_company_instance.icon and request.session.selected_company_instance.icon != '/404/' %}{{ request.session.selected_company_instance.icon }}{% else %}/static/horilla_theme/assets/img/horilla-logo.png{% endif %}"
@@ -635,29 +687,32 @@
             {% for menues in sidebar %}
                 <div class="sidebar-item">
                     <button
-                        class="sideboxmain group flex items-center gap-3 px-3 py-2.5 rounded-lg w-full transition duration-300"
+                        class="sideboxmain group flex items-center gap-2.5 px-2.5 py-2 rounded-xl w-full transition duration-200"
                         data-menu="{{ menues.menu }}"
+                        title="{{ menues.menu }}"
                         aria-label="{{ menues.menu }}"
                         aria-expanded="false"
                         aria-haspopup="true"
                     >
-                        <img
-                            src="{% static menues.img_src %}"
-                            alt=""
-                            class="w-4.5 h-4.5 flex-shrink-0 transition duration-300 group-hover:filter group-hover:brightness-0 group-hover:invert"
-                        >
+                        <span class="sidebar-icon-chip">
+                            <img
+                                src="{% static menues.img_src %}"
+                                alt=""
+                                class="w-4 h-4 flex-shrink-0 transition duration-200"
+                            >
+                        </span>
                         <span
-                            class="oh-sidebar-label text-sm font-medium truncate flex-1 text-left"
+                            class="oh-sidebar-label text-[13.5px] font-medium truncate flex-1 text-left"
                         >{{ menues.menu }}</span>
                         <svg
                             class="sidebar-chevron w-3.5 h-3.5 flex-shrink-0"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="2.5"
+                            stroke-width="2.2"
                             viewBox="0 0 24 24"
                             aria-hidden="true"
                         >
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                         </svg>
                     </button>
                     <ul class="sidebar-subnav hidden pl-2 mt-1 space-y-0.5">
@@ -681,14 +736,6 @@
             {% comment %} {{ request.active_company }} {% endcomment %}
             {% comment %} {% include "horilla_theme/components/sidebar/bottom_menu.html" %} {% endcomment %}
         </nav>
-        {% comment %}
-            Version marker. Every support thread starts with "which version are
-            you on?", and a branch name does not answer it -- one branch spans
-            several releases, and only the release number says whether a given
-            security fix is present. Putting it here means any screenshot
-            answers the question without anyone having to ask.
-            Collapses to just the number when the sidebar is unpinned.
-        {% endcomment %}
         <div class="sidebar-version px-4 pt-3 pb-6 border-t border-t-dark-50 text-[11px] leading-none text-[#999] select-text"
              title="{% trans 'Horilla HR version' %} {{ horilla_version }}">
             <span class="sidebar-version__label">{% trans "Version" %}</span>
@@ -846,9 +893,9 @@
           // so `right` can read as 64px even though the sidebar will expand
           // to 208px. Clamp to the expanded target width whenever the sidebar
           // is in hover/pinned state so the flyout never lands inside it.
-          if (sidebarEl.matches(':hover') || sidebarEl.classList.contains('sidebar-pinned')) {
+          if (sidebarEl.classList.contains('sidebar-pinned')) {
             var rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-            var expandedRight = sidebarRect.left + rootFontSize * 13; /* 13rem */
+            var expandedRight = sidebarRect.left + rootFontSize * 13.75; /* 13.75rem */
             if (expandedRight > sidebarRight) sidebarRight = expandedRight;
           }
 
@@ -1059,7 +1106,7 @@
           if (!animate && content) content.style.transition = "none";
 
           sidebarEl.classList.toggle("sidebar-pinned", pinned);
-          if (content) content.style.marginLeft = pinned ? "13rem" : "";
+          if (content) content.style.marginLeft = pinned ? "13.75rem" : "";
 
           // Keep the lock button's tooltip/aria-label in sync with the state.
           // (The open vs closed padlock icon itself is swapped via CSS on .sidebar-pinned.)

@@ -74,9 +74,9 @@
         }
     });
 </script>
-<div class="flex flex-wrap justify-between items-center mb-3">
-    <h3 class="text-lg font-semibold">{{ nav_title }}</h3>
-    <div class="flex flex-wrap gap-1">
+<div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+    <h3 class="text-xl font-bold tracking-tight text-[#1e293b]">{{ nav_title }}</h3>
+    <div class="flex flex-wrap items-center gap-2">
         {% if search_url %}
             <form
                 autocomplete="off"
@@ -86,12 +86,12 @@
                 hx-trigger="{% if apply_first_filter %}submit{% else %}load[htmxShouldLoadOnce('{{search_swap_target|default:'#listContainer'|escapejs}}', this)], submit{% endif %}"
                 hx-replace-url="false"
                 hx-target="{{search_swap_target}}"
-                hx-timeout="15000"
+                hx-timeout="30000"
                 hx-on:submit="htmxLoadIndicator(this);"
                 hx-on::response-error="htmxLoadFailIndicator(this, event);"
                 hx-on::send-error="htmxLoadFailIndicator(this, event);"
                 hx-on::timeout="htmxLoadFailIndicator(this, event);"
-                class="flex flex-wrap gap-1 navFilterForm"
+                class="flex flex-wrap items-center gap-2 navFilterForm"
             >
                 <input type="text" name="nav_url" value="{{request.path}}" hidden>
                 <input type="radio" name="filter_applied" checked hidden>
@@ -100,7 +100,7 @@
                 <div class="relative">
                     <input
                         type="text"
-                        class="text-color-600 ps-8 p-1.5 pb-2 placeholder:text-xs w-full border border-primary-500 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-sm [transition:.3s] focus:border-primary-600"
+                        class="text-[#334155] bg-white ps-8 pe-3 py-2 placeholder:text-xs w-full border border-[#e2e8f0] rounded-lg shadow-sm focus-visible:outline-0 placeholder:text-[#94a3b8] text-sm [transition:.2s] focus:border-primary-600"
                         name="search"
                         value="{{ form.search.value|default_if_none:'' }}"
                         aria-label="{% trans 'Search Input' %}"
@@ -142,7 +142,7 @@
                                 data-url="{{type.url}}"
                                 data-type="{{type.type}}"
                                 hx-get="{% url 'active-hnv-view-type' %}?view={{type.type}}&path={{request.path}}"
-                                class="tab-btn bg-white px-4 py-2 rounded-md text-xs flex items-center gap-2 border transition duration-300 border-primary-500 nav-view-btn"
+                                class="tab-btn bg-white px-3.5 py-2 rounded-lg text-xs flex items-center gap-2 border border-[#e2e8f0] shadow-sm transition duration-200 hover:border-primary-600 nav-view-btn"
                                 title="{{type.type|title}}"
                                 onclick="$(this).closest('form').attr('hx-get','{{type.url}}');
                                     $(this).closest('form').find('#applyFilter').click()"
@@ -171,7 +171,7 @@
                                 type="button"
                                 id="modernFilterTrigger"
                                 onclick="toggleModernFilterPanel(true)"
-                                class="px-5 py-2 h-full bg-[white] rounded-md text-xs flex items-center gap-2 border border-primary-500 hover:border-primary-600 transition duration-300 cursor-pointer"
+                                class="px-4 py-2 h-full bg-[white] rounded-lg text-xs font-medium text-[#334155] flex items-center gap-2 border border-[#e2e8f0] shadow-sm hover:border-primary-600 transition duration-200 cursor-pointer"
                             >
                                 <img
                                     src="{% static 'horilla_theme/assets/img/icons/sort.svg' %}"
@@ -207,7 +207,7 @@
                                 {% include filter_body_template %}
                         {% else %}
                             <span
-                                class="px-5 py-2 h-full bg-[white] rounded-md text-xs flex items-center gap-2 border border-primary-500 hover:border-primary-600 transition duration-300 cursor-pointer"
+                                class="px-4 py-2 h-full bg-[white] rounded-lg text-xs font-medium text-[#334155] flex items-center gap-2 border border-[#e2e8f0] shadow-sm hover:border-primary-600 transition duration-200 cursor-pointer"
                             >
                                 <img
                                     src="{% static 'horilla_theme/assets/img/icons/sort.svg' %}"
@@ -419,7 +419,7 @@
         <input type="hidden" id="sortInput">
         {% if actions %}
             <div class="relative dropdown-wrapper">
-                <button class="px-5 py-2 h-full bg-[white] rounded-md text-xs flex items-center gap-2 border border-primary-500 hover:border-primary-600 transition duration-300">
+                <button class="px-4 py-2 h-full bg-[white] rounded-lg text-xs font-medium text-[#334155] flex items-center gap-2 border border-[#e2e8f0] shadow-sm hover:border-primary-600 transition duration-200">
                     <img
                         src="{% static 'horilla_theme/assets/img/icons/setting-line.svg' %}"
                         alt="{% trans 'Actions' %}"
@@ -448,7 +448,7 @@
         {% endif %}
         {% if create_attrs %}
             <a
-                class="px-4 py-2 bg-brand-600 text-white rounded-md text-xs flex items-center gap-2 hover:bg-brand-800 transition duration-300 cursor-pointer"
+                class="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center gap-2 hover:bg-brand-800 transition duration-200 cursor-pointer"
                 {{create_attrs|safe}}
             >
                 {% if create_icon %}

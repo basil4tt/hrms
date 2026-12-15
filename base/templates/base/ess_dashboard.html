@@ -859,6 +859,68 @@
             text-align: center;
             opacity: 0.4;
         }
+        .ess-todo-form {
+            display: flex;
+            gap: 6px;
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.08);
+        }
+        .ess-todo-form input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            padding: 6px 8px;
+            border: 1px solid rgba(128, 128, 128, 0.22);
+            border-radius: 6px;
+            background: transparent;
+            color: inherit;
+            font-size: 12px;
+            outline: none;
+        }
+        .ess-todo-form input[type="text"]:focus {
+            border-color: var(--ess-indigo);
+        }
+        .ess-todo-form button {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 6px;
+            background: var(--ess-indigo);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .ess-todo-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 9px 14px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.07);
+            font-size: 12px;
+        }
+        .ess-todo-row:last-child {
+            border-bottom: none;
+        }
+        .ess-todo-row input[type="checkbox"] {
+            margin-top: 2px;
+            accent-color: var(--ess-indigo);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .ess-todo-row__text {
+            flex: 1;
+            min-width: 0;
+            word-break: break-word;
+        }
+        .ess-todo-row--done .ess-todo-row__title {
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+        .ess-todo-row__meta {
+            margin-top: 2px;
+            font-size: 10px;
+            opacity: 0.6;
+        }
         .ess-skeleton {
             border-radius: 16px;
             background: linear-gradient(
@@ -984,6 +1046,35 @@
 
             <!-- Right sidebar -->
             <div class="ess-sidebar">
+                <!-- Today's To-Do List -->
+                <div class="ess-info-panel">
+                    <div class="ess-info-panel__header">
+                        <div class="ess-info-panel__heading">
+                            <div class="ess-info-panel__title">
+                                {% trans "Today's To-Do" %}
+                                <span id="essTodoCount" class="ess-count-badge" hidden title="{% trans 'Pending tasks today' %}">0</span>
+                            </div>
+                            <div class="ess-info-panel__sub">{% trans "Unfinished items carry over daily" %}</div>
+                        </div>
+                    </div>
+                    <form class="ess-todo-form" id="essTodoForm">
+                        <input
+                            type="text"
+                            id="essTodoInput"
+                            maxlength="255"
+                            placeholder="{% trans 'Add a task for today...' %}"
+                            required
+                        >
+                        <button type="submit">{% trans "Add" %}</button>
+                    </form>
+                    <div id="essTodoList" class="ess-info-panel__body">
+                        <div class="ess-empty-sm">{% trans "Loading..." %}</div>
+                    </div>
+                    <div class="ess-info-panel__footer">
+                        <a href="{% url 'daily-todo-view' %}">{% trans "Manage full list" %} &rarr;</a>
+                    </div>
+                </div>
+
                 <!-- Announcements -->
                 <div class="ess-info-panel">
                     <div class="ess-info-panel__header">
@@ -1381,9 +1472,80 @@
                 .replace(/'/g,  '&#x27;');
             }
 
+            // ── Today's To-Do List ────────────────────────────────────────────────────────
+            var essTodoCsrf = '{{ csrf_token }}';
+            var essTodoToday = ymd(today);
+
+            function loadTodos() {
+                fetch('{% url "daily-todo-items" %}?date=' + encodeURIComponent(essTodoToday))
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    var container = document.getElementById('essTodoList');
+                    if (!container) return;
+                    setCountBadge('essTodoCount', d.pending || 0);
+                    var items = d.items || [];
+                    if (!items.length) {
+                        container.innerHTML = '<div class="ess-empty-sm">' + '{% trans "No tasks for today"|escapejs %}' + '</div>';
+                        return;
+                    }
+                    container.innerHTML = items.map(function (t) {
+                        var metaParts = [];
+                        if (t.priority === 'high') metaParts.push('{% trans "High"|escapejs %}');
+                        if (t.carried_over) metaParts.push('{% trans "Carried from"|escapejs %} ' + esc(t.original_date));
+                        return '<div class="ess-todo-row' + (t.is_completed ? ' ess-todo-row--done' : '') + '">' +
+                            '<input type="checkbox" data-todo-toggle="' + t.id + '"' + (t.is_completed ? ' checked' : '') + '>' +
+                            '<div class="ess-todo-row__text">' +
+                                '<div class="ess-todo-row__title">' + esc(t.title) + '</div>' +
+                                (metaParts.length ? '<div class="ess-todo-row__meta">' + metaParts.join(' &middot; ') + '</div>' : '') +
+                            '</div>' +
+                        '</div>';
+                    }).join('');
+                })
+                .catch(function () {});
+            }
+
+            var essTodoForm = document.getElementById('essTodoForm');
+            if (essTodoForm) {
+                essTodoForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var inp = document.getElementById('essTodoInput');
+                    var title = inp.value.trim();
+                    if (!title) return;
+                    fetch('{% url "daily-todo-create" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': essTodoCsrf
+                        },
+                        body: JSON.stringify({ title: title, todo_date: essTodoToday })
+                    })
+                    .then(function (r) { if (r.ok) { inp.value = ''; loadTodos(); } })
+                    .catch(function () {});
+                });
+            }
+
+            var essTodoListEl = document.getElementById('essTodoList');
+            if (essTodoListEl) {
+                essTodoListEl.addEventListener('change', function (e) {
+                    var id = e.target.getAttribute('data-todo-toggle');
+                    if (!id) return;
+                    fetch('/employee/daily-todo/items/' + encodeURIComponent(id) + '/toggle/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': essTodoCsrf
+                        },
+                        body: '{}'
+                    })
+                    .then(function () { loadTodos(); })
+                    .catch(function () {});
+                });
+            }
+
             // ── Initial load ──────────────────────────────────────────────────────────────
             loadKpi();
             loadMonthlySummary();
+            loadTodos();
             loadAnnouncements();
             loadBirthdays();
             loadInterviews();

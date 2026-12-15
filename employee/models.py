@@ -20,6 +20,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.templatetags.static import static
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from PIL import Image
 
@@ -1552,6 +1553,86 @@ class ProfileEditFeature(HorillaModel):
 
     is_enabled = models.BooleanField(default=False)
     objects = models.Manager()
+
+
+class EmployeeDailyTodo(HorillaModel):
+    """
+    Private daily to-do item owned by an employee.
+
+    Unfinished items from earlier dates can be carried over to today by updating
+    ``todo_date`` while keeping ``original_date`` intact so the origin day stays
+    visible to the employee.
+    """
+
+    PRIORITY_CHOICES = [
+        ("low", _("Low")),
+        ("medium", _("Medium")),
+        ("high", _("High")),
+    ]
+
+    employee_id = models.ForeignKey(
+        Employee,
+        on_delete=models.CASCADE,
+        related_name="daily_todos",
+        verbose_name=_("Employee"),
+    )
+    todo_date = models.DateField(
+        default=date.today,
+        db_index=True,
+        verbose_name=_("Date"),
+    )
+    original_date = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Original Date"),
+    )
+    title = models.CharField(
+        max_length=255,
+        verbose_name=_("Task"),
+    )
+    notes = models.TextField(
+        blank=True,
+        default="",
+        verbose_name=_("Notes"),
+    )
+    priority = models.CharField(
+        max_length=10,
+        choices=PRIORITY_CHOICES,
+        default="medium",
+        verbose_name=_("Priority"),
+    )
+    is_completed = models.BooleanField(
+        default=False,
+        db_index=True,
+        verbose_name=_("Completed"),
+    )
+    completed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Completed At"),
+    )
+    objects = models.Manager()
+
+    class Meta:
+        ordering = ["is_completed", "-created_at"]
+        indexes = [
+            models.Index(
+                fields=["employee_id", "todo_date", "is_completed"],
+                name="emp_todo_emp_date_done_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.title} ({self.todo_date})"
+
+    def save(self, *args, **kwargs):
+        if self.original_date is None:
+            self.original_date = self.todo_date
+        if self.is_completed and self.completed_at is None:
+            self.completed_at = timezone.now()
+        elif not self.is_completed:
+            self.completed_at = None
+        super().save(*args, **kwargs)
 
 
 ACCESSBILITY_FEATURE.append(("gender_chart", _("Can view Gender Chart")))

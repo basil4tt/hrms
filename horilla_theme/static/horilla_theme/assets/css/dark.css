@@ -670,3 +670,59 @@ body.dark input[type="month"],
 body.dark input[type="week"] {
   color-scheme: dark;
 }
+
+/* Modern list & table dark-mode overrides */
+body.dark .hlv-table-card {
+  background-color: #242424;
+  border-color: #3a3a3a !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+}
+
+body.dark .fixed-table thead th,
+body.dark .fixed-table thead th.stickyleft,
+body.dark .fixed-table thead th.stickyleft-second,
+body.dark .fixed-table thead th.stickyright {
+  background-color: #1c1c1c;
+  border-bottom-color: #3a3a3a !important;
+  color: #e2e8f0;
+}
+
+body.dark .fixed-table tbody td {
+  background-color: #242424;
+  border-bottom-color: #333333 !important;
+}
+
+body.dark .fixed-table tbody tr:hover td,
+body.dark .fixed-table tbody tr:hover td.stickyleft,
+body.dark .fixed-table tbody tr:hover td.stickyleft-second,
+body.dark .fixed-table tbody tr:hover td.stickyright {
+  background-color: #2d2d2d;
+}
+
+body.dark .fixed-table th.stickyright,
+body.dark .fixed-table td.stickyright {
+  box-shadow: inset 1px 0 0 #333333, -6px 0 10px -8px rgba(0, 0, 0, 0.35);
+}
+
+body.dark .fixed-table tbody td.option-col-cell a,
+body.dark .fixed-table tbody td.action-col-cell a {
+  color: #cbd5e1;
+}
+
+body.dark .fixed-table tbody td.option-col-cell a:hover,
+body.dark .fixed-table tbody td.action-col-cell a:hover {
+  background-color: #383838;
+  color: var(--primary-300, #fcedeb);
+}
+
+body.dark input[type="checkbox"].custom-checkbox {
+  background-color: #1f1f1f;
+  border-color: #555555;
+}
+
+body.dark .hlv-pagination,
+body.dark .oh-row-status-indication {
+  background-color: #242424;
+  border-color: #444444 !important;
+  color: #d4d4d4;
+}

@@ -41,6 +41,11 @@ SUBMENUS = [
         "accessibility": "employee.sidebar.requests_accessibility",
     },
     {
+        "menu": _("Daily To-Do"),
+        "redirect": reverse_lazy("daily-todo-view"),
+        "accessibility": "employee.sidebar.daily_todo_accessibility",
+    },
+    {
         "menu": _("Work Schedules"),
         "redirect": reverse_lazy("work-schedules-view"),
         "accessibility": "employee.sidebar.work_schedules_accessibility",
@@ -70,6 +75,10 @@ def document_accessibility(request, submenu, user_perms, *args, **kwargs):
 
 def requests_accessibility(request, submenu, user_perms, *args, **kwargs):
     return True
+
+
+def daily_todo_accessibility(request, submenu, user_perms, *args, **kwargs):
+    return getattr(request.user, "employee_get", None) is not None
 
 
 def rotating_shift_assign_accessibility(request, submenu, user_perms, *args, **kwargs):

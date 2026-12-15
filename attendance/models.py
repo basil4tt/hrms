@@ -296,7 +296,7 @@ class Attendance(HorillaModel):
         default=False, verbose_name=_("Validate request approved")
     )
     request_description = models.TextField(
-        null=True, verbose_name=_("Request Description")
+        null=True, blank=True, verbose_name=_("Request Description")
     )
     request_type = models.CharField(
         max_length=18, null=True, choices=status, default="update_request"

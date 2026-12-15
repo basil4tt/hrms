@@ -49,7 +49,7 @@
         >
         <link
             rel="stylesheet"
-            href="{% static 'horilla_theme/assets/css/dark.css' %}"
+            href="{% static 'horilla_theme/assets/css/dark.css' %}?v=3"
         >
         <link
             href="{% static 'cdn/googleapi/css/inter-font-style.css' %}"
@@ -63,7 +63,7 @@
         <!-- Load global.css after Select2 to ensure custom styles override Select2 defaults -->
         <link
             rel="stylesheet"
-            href="{% static 'horilla_theme/assets/css/global.css' %}?v=3"
+            href="{% static 'horilla_theme/assets/css/global.css' %}?v=5"
         >
         {% comment %} ?v= busts browser caches when this stylesheet changes
            (same trick as tourController.js in footer_scripts.html) - bump it
@@ -71,7 +71,7 @@
            happily cache. {% endcomment %}
         <link
             rel="stylesheet"
-            href="{% static 'horilla_theme/assets/css/v1_styles.css' %}?v=25"
+            href="{% static 'horilla_theme/assets/css/v1_styles.css' %}?v=26"
         >
         <link rel="stylesheet" href="{% static 'build/css/pivottable.min.css' %}">
         {% with theme=theme_obj %}
@@ -288,7 +288,7 @@
         {% endblock %}
     </head>
 
-    <body class="bg-[{{theme_obj.primary_50}}] font-[Inter,_sans-serif] overflow-hidden {% if request.session.theme == 'dark' %}dark{% endif %}">
+    <body class="bg-[#f8fafc] font-[Inter,_sans-serif] overflow-hidden {% if request.session.theme == 'dark' %}dark{% endif %}">
         {% get_current_language_bidi as LANGUAGE_BIDI %}
         {% get_current_language as LANGUAGE_CODE %}
         <div hidden id="statiUrl" data-url='{% static "" %}'></div>
@@ -324,7 +324,7 @@
                             var sidebarEl = document.getElementById('sidebar');
                             var contentEl = document.currentScript.parentNode;
                             if (sidebarEl) sidebarEl.classList.add('sidebar-pinned');
-                            if (contentEl) contentEl.style.marginLeft = '13rem';
+                            if (contentEl) contentEl.style.marginLeft = '13.75rem';
                         }
                     } catch (_) {}
                 })();
@@ -335,7 +335,7 @@
                     {% include "horilla_theme/components/header.html" %}
                 </div>
 
-                <div id="ohMainContent" class="p-6 pt-24">
+                <div id="ohMainContent" class="p-6 pt-20">
                     {% block content %}
                         {% include "horilla_theme/components/dashboard.html" %}
                     {% endblock %}
