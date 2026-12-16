@@ -88,6 +88,7 @@
                         {% csrf_token %}
                         <div class="d-flex justify-content-between w-100 align-items-center mt-4">
                             <button
+                                type="button"
                                 class="oh-btn oh-btn--light-danger mr-1"
                                 hx-delete="{% url 'remove-profile-image' obj_id %}"
                                 hx-target="#personalMessage"
@@ -101,8 +102,9 @@
                         </div>
                         <script>
                             $(document).ready(function () {
-                                $("#id_employee_profile").change(function (e) {
-                                    const file = this.files[0];
+                                $("#id_employee_profile").change(function () {
+                                    const file = this.files && this.files[0];
+                                    if (!file) return;
                                     const reader = new FileReader();
 
                                     reader.addEventListener("load", function () {

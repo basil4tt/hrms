@@ -411,17 +411,12 @@
                                 {# label only — data-tab and tab.url stay untranslated for routing #}
                                 {% trans tab.title %}
                             </button>
-                            <span
-                                hx-get="{{tab.url|format:instance}}"
-                                hx-target="#{{view_id}}profileTab"
-                            >
-                            </span>
                         </li>
                     {% endif %}
                 {% endfor %}
             </ul>
             {% if request.resolver_match.url_name != "candidate-view" and request.resolver_match.url_name != "candidate-view-individual" %}
-                <div class="oh-dropdown shrink-0" x-data="{open: false}" style="z-index: 13">
+                <div class="oh-dropdown shrink-0" x-data="{open: false, dirty: false}" style="z-index: 13">
                     <button
                         type="button"
                         class="flex h-8 w-8 items-center justify-center rounded-xl border border-secondary-200 bg-white text-color-600 shadow-sm transition duration-300 hover:border-primary-500 hover:text-primary-600"
@@ -438,9 +433,15 @@
                     <div
                         class="oh-dropdown__menu oh-sticky-table_dropdown"
                         x-show="open"
+                        @change="dirty = true"
                         @click.outside="
-                            open = false
-                            $($el).closest('#{{view_id|safe}}').parent().find('.reload-profile-view').click();
+                            if (open) {
+                                open = false;
+                                if (dirty) {
+                                    dirty = false;
+                                    $($el).closest('#{{view_id|safe}}').parent().find('.reload-profile-view').click();
+                                }
+                            }
                         "
                     >
                         {{ toggle_form.as_list }}
@@ -494,21 +495,27 @@
             success: function (response) {}
         });
     });
-    // The script can run before htmx has processed the swapped-in tab buttons, so a
-    // single click may be a no-op and leave the content empty. Retry until the tab
-    // content has loaded; fall back to the first tab (About) if the saved one is missing.
+    // Load the initial tab once without overlapping duplicate requests while a tab fetch is in flight.
     (function openInitialTab() {
         var root = $("#{{view_id|safe}}");
         var content = $("#{{view_id}}profileTab");
+        var fired = false;
         var attempts = 0;
         function openTab() {
-            if (!root.length || content.children().length || attempts++ > 20) return;
+            if (!root.length || content.children().length || fired || attempts++ > 20) return;
             var btn = {% if active_target %}root.find(`{{active_target|safe}}`).first(){% else %}$(){% endif %};
             if (!btn.length) btn = root.find("ul.usertablist li button[data-url]").first();
-            btn.click();
-            btn.parent().find("span").click();
-            setTimeout(openTab, 150);
+            if (!btn.length) return;
+            var url = btn.attr("data-url") || btn.attr("hx-get");
+            if (window.htmx && url) {
+                fired = true;
+                root.find("ul.usertablist li button.active").removeClass("active");
+                btn.addClass("active");
+                htmx.ajax("GET", url, { target: "#{{view_id}}profileTab", swap: "innerHTML" });
+                return;
+            }
+            setTimeout(openTab, 100);
         }
-        setTimeout(openTab, 100);
+        setTimeout(openTab, 50);
     })();
 </script>

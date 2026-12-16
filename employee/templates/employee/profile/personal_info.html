@@ -179,6 +179,7 @@
                         >
                         <div class="d-flex justify-content-between w-100 align-items-center mt-4">
                             <button
+                                type="button"
                                 class="oh-btn oh-btn--light-danger mr-1"
                                 hx-target="#personalMessage"
                                 hx-delete="{% url 'remove-own-profile-image' %}"
@@ -197,8 +198,9 @@
         <div id="personalMessage"></div>
         <script>
             $(document).ready(function () {
-                $("#id_employee_profile").change(function (e) {
-                    const file = this.files[0];
+                $("#id_employee_profile").change(function () {
+                    const file = this.files && this.files[0];
+                    if (!file) return;
                     const reader = new FileReader();
 
                     reader.addEventListener("load", function () {
@@ -207,29 +209,6 @@
                     });
 
                     reader.readAsDataURL(file);
-                });
-                $("#file-form").submit(function (e) {
-                    e.preventDefault();
-
-                    var formData = new FormData($(this)[0]);
-
-                    $.ajax({
-                        url: '{% url "update-own-profile-image" %}',
-                        type: "POST",
-                        data: formData,
-                        async: false,
-                        cache: false,
-                        contentType: false,
-                        processData: false,
-                        success: function (response) {
-                            $("#personalMessage").html(response);
-                        },
-                        error: function (xhr, status, error) {
-                            // console.log(xhr.responseText);
-                        },
-                    });
-
-                    return false;
                 });
             });
         </script>

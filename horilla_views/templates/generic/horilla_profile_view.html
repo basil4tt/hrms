@@ -319,7 +319,7 @@
         <div class="col-sm-12 col-md-12 col lg-12 oh-table_sticky--wrapper">
             {% if request.resolver_match.url_name != "candidate-view" and request.resolver_match.url_name != "candidate-view-individual" %}
                 <div class="oh-sticky-dropdown--header" style="border: none">
-                    <div class="oh-dropdown" x-data="{open: false}">
+                    <div class="oh-dropdown" x-data="{open: false, dirty: false}">
                         <button class="oh-sticky-dropdown_btn" @click="open = !open">
                             <ion-icon
                                 name="ellipsis-vertical-sharp"
@@ -331,9 +331,15 @@
                         <div
                             class="oh-dropdown__menu oh-sticky-table_dropdown"
                             x-show="open"
+                            @change="dirty = true"
                             @click.outside="
-              open = false
-              $($el).closest('#{{view_id|safe}}').parent().find('.reload-profile-view').click();
+              if (open) {
+                open = false;
+                if (dirty) {
+                  dirty = false;
+                  $($el).closest('#{{view_id|safe}}').parent().find('.reload-profile-view').click();
+                }
+              }
             "
                         >
                             {{ toggle_form.as_list }}

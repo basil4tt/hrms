@@ -165,7 +165,8 @@
             });
 
             $('#id_profile').change(function () {
-                const file = this.files[0];
+                const file = this.files && this.files[0];
+                if (!file) return;
                 const reader = new FileReader();
                 reader.addEventListener("load", function () {
                     $(".preview").attr("src", reader.result);

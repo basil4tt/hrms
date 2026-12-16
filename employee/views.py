@@ -277,6 +277,7 @@ def self_info_update(request):
                     instance.badge_id = badge_id
                 instance.save()
                 messages.success(request, _("Profile updated."))
+                return redirect("edit-profile")
         elif request.POST.get("any_other_code1") is not None:
             instance = EmployeeBankDetails.objects.filter(employee_id=employee).first()
             bank_form = EmployeeBankDetailsForm(request.POST, instance=instance)
@@ -285,6 +286,7 @@ def self_info_update(request):
                 instance.employee_id = employee
                 instance.save()
                 messages.success(request, _("Bank details updated."))
+                return redirect("edit-profile")
     return render(
         request,
         "employee/profile/profile.html",

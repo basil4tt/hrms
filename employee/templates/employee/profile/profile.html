@@ -41,9 +41,9 @@
 
 <script>
 	$(document).ready(function () {
-		$('#id_profile').change(function (e) {
-
-			const file = this.files[0];
+		$('#id_profile').change(function () {
+			const file = this.files && this.files[0];
+			if (!file) return;
 			const reader = new FileReader();
 
 			reader.addEventListener("load", function () {
@@ -54,32 +54,25 @@
 			reader.readAsDataURL(file);
 		});
 
-		// Active tab script
-		function activeEmpTab() {
-			var activeTab = localStorage.getItem("activeEmpTab")
-
-			if (!["#personal", "#work", "#bank"].includes(activeTab)) {
-				activeTab = "#personal";
+		function applySelfEditTab(targetId) {
+			if (!["#personal", "#work", "#bank"].includes(targetId)) {
+				targetId = "#personal";
 			}
-
-			if (activeTab != null) {
-				$(".oh-general__tab-link--active").removeClass("oh-general__tab-link--active");
-				$(`[data-target='${activeTab}']`).addClass("oh-general__tab-link--active");
-				$(".oh-general__tab-target").addClass("d-none");
-				$(activeTab).removeClass("d-none");
-				if ($(`[data-target="${activeTab}"]`).length > 0) {
-					$(`[data-target="${activeTab}"]`)[0].click();
-				}
-			}
+			$(".oh-general__tab-link--active").removeClass("oh-general__tab-link--active");
+			$(`[data-action=general-tab][data-target='${targetId}']`).addClass("oh-general__tab-link--active");
+			$(".oh-general__tab-target").addClass("d-none");
+			$(targetId).removeClass("d-none");
 		}
-		activeEmpTab()
-		$("[data-action=general-tab]").on("click", function (e) {
+
+		var storedTab = localStorage.getItem("activeEmpTab");
+		applySelfEditTab(storedTab);
+
+		$("[data-action=general-tab]").off("click.empSelfTab").on("click.empSelfTab", function (e) {
 			e.preventDefault();
 			const targetId = $(this).attr('data-target');
-			localStorage.setItem("activeEmpTab", targetId)
-			activeEmpTab()
+			localStorage.setItem("activeEmpTab", targetId);
+			applySelfEditTab(targetId);
 		});
-
 	});
 </script>
 

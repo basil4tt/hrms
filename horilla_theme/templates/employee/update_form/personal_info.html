@@ -209,7 +209,7 @@
                     </div>
                     <input type="file" name="employee_profile" id="id_employee_profile" class="oh-input oh-input--file oh-input--file-sm mt-4">
                     <div class="d-flex justify-content-between w-100 align-items-center mt-4">
-                        <button class="oh-btn oh-btn--light-danger mr-1" hx-delete="{% url 'remove-profile-image' obj_id %}" hx-target="#personalMessage">
+                        <button type="button" class="oh-btn oh-btn--light-danger mr-1" hx-delete="{% url 'remove-profile-image' obj_id %}" hx-target="#personalMessage">
                             <ion-icon class="me-1" name="trash-outline"></ion-icon>
                             {% trans "Delete Image" %}
                         </button>
@@ -220,7 +220,8 @@
                     <script>
                         $(document).ready(function () {
                             $("#id_employee_profile").change(function () {
-                                const file = this.files[0];
+                                const file = this.files && this.files[0];
+                                if (!file) return;
                                 const reader = new FileReader();
                                 reader.addEventListener("load", function () {
                                     $(".preview").attr("src", reader.result);
