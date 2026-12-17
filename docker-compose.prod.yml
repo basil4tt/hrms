@@ -17,8 +17,8 @@ services:
       HORILLA_ENV: production
       DB_HOST: db
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?Set ALLOWED_HOSTS in .env}
-      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?Set CSRF_TRUSTED_ORIGINS in .env}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-54.161.121.70,hrms.leapcodes.in,localhost,127.0.0.1,0.0.0.0}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://54.161.121.70,http://54.161.121.70:8000,https://hrms.leapcodes.in,http://hrms.leapcodes.in,http://localhost:8000,http://127.0.0.1:8000}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       DB_INIT_PASSWORD: ${DB_INIT_PASSWORD:?Set DB_INIT_PASSWORD in .env}
       REDIS_URL: ${REDIS_URL:?Set REDIS_URL in .env}
@@ -49,7 +49,7 @@ services:
       HORILLA_ENV: production
       DB_HOST: db
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?Set ALLOWED_HOSTS in .env}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-54.161.121.70,hrms.leapcodes.in,localhost,127.0.0.1,0.0.0.0}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       DB_INIT_PASSWORD: ${DB_INIT_PASSWORD:?Set DB_INIT_PASSWORD in .env}
       REDIS_URL: ${REDIS_URL:?Set REDIS_URL in .env}
