@@ -65,8 +65,10 @@ from base.models import (
     RotatingShiftAssign,
     RotatingWorkType,
     RotatingWorkTypeAssign,
+    ShiftGroup,
     ShiftRequest,
     ShiftRequestComment,
+    ShiftSwapRequest,
     Tags,
     TrackLateComeEarlyOut,
     WorkType,
@@ -3839,3 +3841,62 @@ class RosterCellUpdateForm(ModelForm):
                 _("Please select a shift or enable Day Off.")
             )
         return cleaned_data
+
+
+class ShiftGroupForm(ModelForm):
+    """Admin form to create/update a ShiftGroup (e.g. Infra Team)."""
+
+    class Meta:
+        model = ShiftGroup
+        fields = [
+            "name",
+            "description",
+            "company_id",
+            "members",
+            "managers",
+            "allowed_shifts",
+            "is_active",
+        ]
+        widgets = {
+            "name": forms.TextInput(
+                attrs={"class": "oh-input w-full", "placeholder": _("e.g. Infra Team")}
+            ),
+            "description": forms.Textarea(
+                attrs={"class": "oh-input w-full", "rows": 2}
+            ),
+            "company_id": forms.Select(attrs={"class": "oh-select oh-select-2 w-full"}),
+            "members": forms.SelectMultiple(
+                attrs={"class": "oh-select oh-select-2 w-full"}
+            ),
+            "managers": forms.SelectMultiple(
+                attrs={"class": "oh-select oh-select-2 w-full"}
+            ),
+            "allowed_shifts": forms.SelectMultiple(
+                attrs={"class": "oh-select oh-select-2 w-full"}
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from employee.models import Employee
+
+        self.fields["members"].queryset = Employee.objects.filter(
+            is_active=True
+        ).order_by("employee_first_name", "employee_last_name")
+        self.fields["managers"].queryset = Employee.objects.filter(
+            is_active=True
+        ).order_by("employee_first_name", "employee_last_name")
+        self.fields["allowed_shifts"].queryset = EmployeeShift.objects.filter(
+            is_active=True
+        ).order_by("id")
+        self.fields["allowed_shifts"].required = True
+        if not self.instance.pk:
+            # Default to Morning / Evening / Night when present
+            default_shifts = EmployeeShift.objects.filter(
+                is_active=True,
+                employee_shift__iregex=r"^(morning|evening|night)$",
+            )
+            if default_shifts.exists():
+                self.fields["allowed_shifts"].initial = list(
+                    default_shifts.values_list("pk", flat=True)
+                )

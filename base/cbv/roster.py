@@ -660,6 +660,7 @@ class MyRosterView(View):
             end = today
 
         entries = []
+        group_boards = []
         if employee:
             entries = list(
                 Roster._base_manager.filter(
@@ -672,6 +673,15 @@ class MyRosterView(View):
                 .order_by("date")
             )
             _attach_shift_times(entries)
+            from base.services.shift_swap import (
+                build_on_call_data,
+                get_member_shift_groups,
+            )
+
+            for grp in get_member_shift_groups(employee):
+                group_boards.append(
+                    build_on_call_data(grp, today, end, viewer=employee)
+                )
 
         return render(
             request,
@@ -680,6 +690,7 @@ class MyRosterView(View):
                 "entries": entries,
                 "today": today,
                 "end_date": end,
+                "group_boards": group_boards,
             },
         )
 

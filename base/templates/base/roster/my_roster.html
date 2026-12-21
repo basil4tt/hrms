@@ -53,6 +53,128 @@
       {% endfor %}
     </div>
   {% endif %}
+
+  {% if group_boards %}
+    {% include "generic/components.html" %}
+    <style>
+      .sg-badge-morning { background:#e0f2fe; color:#075985; border:1px solid #bae6fd; }
+      .sg-badge-evening { background:#fef3c7; color:#92400e; border:1px solid #fde68a; }
+      .sg-badge-night   { background:#e0e7ff; color:#312e81; border:1px solid #c7d2fe; }
+      .sg-badge-default { background:#f3f4f6; color:#374151; border:1px solid #e5e7eb; }
+      .sg-badge-off     { background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; }
+      .sg-card-active   { border-color:#16a34a !important; box-shadow:0 0 0 2px rgba(22,163,74,.12); }
+    </style>
+
+    {% for board in group_boards %}
+      <div class="mt-6 bg-white rounded-md border border-gray-200 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+              <ion-icon name="pulse-outline" class="text-emerald-600"></ion-icon>
+              {{ board.group.name }} — {% trans "Team On-Call Shifts" %}
+            </h2>
+            <p class="text-xs text-gray-500">
+              {% trans "All employees under" %} {{ board.group.name }} • {% trans "exact shift timings shown below" %}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <a href="{% url 'shift-group-detail' board.group.pk %}" class="oh-btn oh-btn--primary oh-btn--small">
+              {% trans "Open Full On-Call View" %}
+            </a>
+            <a href="{% url 'shift-swap-list' %}" class="oh-btn oh-btn--secondary oh-btn--small">
+              {% trans "Swap Requests" %}
+            </a>
+          </div>
+        </div>
+
+        <!-- Live Now -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+          {% for card in board.live_cards %}
+            <div class="rounded-md border border-gray-200 p-3 {% if card.is_active_now %}sg-card-active{% endif %}">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="inline-flex items-center rounded px-2 py-0.5 text-xs font-bold sg-badge-{{ card.tone }}">
+                  {{ card.shift.employee_shift }}
+                </span>
+                {% if card.is_active_now %}
+                  <span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold uppercase">{% trans "On Duty Now" %}</span>
+                {% endif %}
+              </div>
+              <div class="text-[11px] font-semibold text-gray-600 mb-2">{{ card.time_label|default:"—" }}</div>
+              {% for item in card.on_duty %}
+                <div class="flex items-center justify-between text-xs py-0.5">
+                  <span class="font-medium text-gray-800 truncate">
+                    {{ item.employee }}{% if item.is_you %} <span class="text-[10px] font-bold text-primary-700">({% trans "You" %})</span>{% endif %}
+                  </span>
+                  {% if item.can_swap %}
+                    <button
+                      type="button"
+                      class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary-50 text-primary-700 border border-primary-200 hover:bg-primary-600 hover:text-white"
+                      data-toggle="oh-modal-toggle"
+                      data-target="#genericModal"
+                      hx-get="{{ item.swap_url }}"
+                      hx-target="#genericModalBody"
+                    >{% trans "Swap" %}</button>
+                  {% endif %}
+                </div>
+              {% empty %}
+                <div class="text-xs text-gray-400 italic">{% trans "No one assigned" %}</div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Team Matrix -->
+        <div class="overflow-x-auto border border-gray-200 rounded-md">
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="bg-gray-50 border-b border-gray-200">
+                <th class="text-left px-3 py-2 font-bold text-gray-700 sticky left-0 bg-gray-50 border-r border-gray-200" style="min-width:190px;">{% trans "Employee" %}</th>
+                {% for d in board.date_range %}
+                  <th class="text-center px-2 py-2 font-semibold border-r border-gray-100" style="min-width:130px;">
+                    <div>{{ d|date:"D" }}</div>
+                    <div class="text-[11px] font-bold">{{ d|date:"d M" }}</div>
+                  </th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in board.by_employee_rows %}
+                <tr class="border-b border-gray-100 {% if row.is_you %}bg-sky-50/40{% endif %}">
+                  <td class="px-3 py-2 sticky left-0 {% if row.is_you %}bg-sky-50{% else %}bg-white{% endif %} border-r border-gray-200 font-semibold text-gray-900">
+                    {{ row.employee }}{% if row.is_you %} <span class="text-[10px] font-bold text-primary-700">({% trans "You" %})</span>{% endif %}
+                  </td>
+                  {% for cell in row.cells %}
+                    <td class="px-2 py-2 text-center border-r border-gray-100">
+                      {% if cell.status == "unassigned" %}
+                        <span class="text-gray-300">—</span>
+                      {% elif cell.status == "off" %}
+                        <span class="inline-block rounded px-2 py-0.5 text-[10px] font-bold sg-badge-off">{% trans "OFF" %}</span>
+                      {% else %}
+                        <div class="flex flex-col items-center gap-0.5">
+                          <span class="inline-block rounded px-2 py-0.5 text-[10px] font-bold sg-badge-{{ cell.tone }}">{{ cell.label }}</span>
+                          {% if cell.time_label %}<span class="text-[10px] text-gray-500 whitespace-nowrap">{{ cell.time_label }}</span>{% endif %}
+                          {% if cell.can_swap %}
+                            <button
+                              type="button"
+                              class="mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary-50 text-primary-700 border border-primary-200 hover:bg-primary-600 hover:text-white"
+                              data-toggle="oh-modal-toggle"
+                              data-target="#genericModal"
+                              hx-get="{{ cell.swap_url }}"
+                              hx-target="#genericModalBody"
+                            >{% trans "Swap" %}</button>
+                          {% endif %}
+                        </div>
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endfor %}
+  {% endif %}
 </div>
 
 {% endblock %}

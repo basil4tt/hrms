@@ -51,6 +51,12 @@ SUBMENUS = [
         "accessibility": "employee.sidebar.work_schedules_accessibility",
     },
     {
+        "menu": _("Shift Groups"),
+        "redirect": reverse_lazy("shift-group-list"),
+        "accessibility": "employee.sidebar.shift_groups_accessibility",
+        "match_prefixes": ["/shift-groups/", "/shift-swaps/"],
+    },
+    {
         "menu": _("Policies & Discipline"),
         "redirect": reverse_lazy("policies-discipline-view"),
         # disciplinary-actions-detail-view/<pk>/ is a sibling URL (not a
@@ -99,6 +105,12 @@ def shift_roster_accessibility(request, submenu, user_perms, *args, **kwargs):
     return request.user.has_perm("base.view_roster") or is_reportingmanager(
         request.user
     )
+
+
+def shift_groups_accessibility(request, submenu, user_perms, *args, **kwargs):
+    from base.services.shift_swap import user_can_access_shift_groups_module
+
+    return user_can_access_shift_groups_module(request.user)
 
 
 def work_schedules_accessibility(request, submenu, user_perms, *args, **kwargs):

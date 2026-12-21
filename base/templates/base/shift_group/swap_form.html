@@ -1,0 +1,146 @@
+{% load i18n %}
+
+<div class="oh-modal__dialog-header">
+  <span class="oh-modal__dialog-title">{% trans "Request Same-Day Shift Swap" %}</span>
+  <button class="oh-modal__close" aria-label="Close">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+</div>
+
+<div class="oh-modal__dialog-body">
+  {% if error %}
+    <div class="oh-alert oh-alert--danger mb-3 text-xs">{{ error }}</div>
+  {% endif %}
+
+  <form
+    method="post"
+    action="{% url 'shift-swap-create' %}"
+    hx-post="{% url 'shift-swap-create' %}"
+    hx-target="#genericModalBody"
+    hx-swap="innerHTML"
+    id="shiftSwapCreateForm"
+  >
+    {% csrf_token %}
+
+    <div class="space-y-3">
+      <div>
+        <label class="oh-label">{% trans "Shift Group" %} *</label>
+        <select name="group" id="swapGroupSelect" class="oh-select w-full" required>
+          {% for g in groups %}
+            <option value="{{ g.pk }}" {% if selected_group and g.pk == selected_group.pk %}selected{% endif %}>
+              {{ g.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="oh-label">{% trans "Swap Date (same-day only)" %} *</label>
+        <input
+          type="date"
+          name="swap_date"
+          id="swapDateInput"
+          value="{{ swap_date|date:'Y-m-d' }}"
+          min="{{ today|date:'Y-m-d' }}"
+          class="oh-input w-full"
+          required
+        >
+      </div>
+
+      <div id="swapMyShiftBox" class="rounded-md border p-2.5 text-xs {% if my_shift_swappable %}bg-sky-50 border-sky-200 text-sky-900{% else %}bg-amber-50 border-amber-200 text-amber-900{% endif %}">
+        <span class="font-semibold">{% trans "Your assigned shift:" %}</span>
+        <span id="swapMyShiftLabel">
+          {% if my_entry %}
+            {{ my_shift_label }}
+            {% if not my_shift_swappable %}({% trans "not swappable in this group" %}){% endif %}
+          {% else %}
+            {% trans "No published working shift assigned on this date." %}
+          {% endif %}
+        </span>
+      </div>
+
+      <div>
+        <label class="oh-label">{% trans "Swap With (teammate with assigned shift)" %} *</label>
+        <select name="target" id="swapTargetSelect" class="oh-select w-full" required>
+          <option value="">{% trans "— Select teammate —" %}</option>
+          {% for t in targets %}
+            <option value="{{ t.employee.pk }}" {% if selected_target_id == t.employee.pk|stringformat:"s" %}selected{% endif %}>
+              {{ t.employee }} — {{ t.shift.employee_shift }}{% if t.time_label %} ({{ t.time_label }}){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+        <p id="swapNoTargetsHint" class="text-[11px] text-amber-700 mt-1 {% if targets %}hidden{% endif %}">
+          {% trans "Only teammates with a different assigned swappable shift (Morning, Evening, or Night) on this date can be selected." %}
+        </p>
+      </div>
+
+      <div>
+        <label class="oh-label">{% trans "Reason" %}</label>
+        <textarea name="reason" rows="2" class="oh-input w-full" placeholder="{% trans 'Optional reason for swap...' %}">{{ reason }}</textarea>
+      </div>
+
+      <div class="text-[11px] text-gray-500 bg-gray-50 rounded p-2 border border-gray-200">
+        {% trans "Submitting notifies the opposite employee, Manager(s), and HR immediately. Any one approval (opposite employee or manager) applies the swap." %}
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-gray-100">
+      <button type="button" class="oh-btn oh-btn--secondary oh-btn--small" onclick="$('#genericModal').removeClass('oh-modal--show');">
+        {% trans "Cancel" %}
+      </button>
+      <button type="submit" class="oh-btn oh-btn--primary oh-btn--small">
+        {% trans "Send Swap Request" %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (function () {
+    var groupEl = document.getElementById("swapGroupSelect");
+    var dateEl = document.getElementById("swapDateInput");
+    var targetEl = document.getElementById("swapTargetSelect");
+    var myShiftLabel = document.getElementById("swapMyShiftLabel");
+    var myShiftBox = document.getElementById("swapMyShiftBox");
+    var hintEl = document.getElementById("swapNoTargetsHint");
+
+    function refreshTargets() {
+      var group = groupEl.value;
+      var swapDate = dateEl.value;
+      if (!group || !swapDate) return;
+      var url = "{% url 'shift-swap-targets' %}?group=" + encodeURIComponent(group) + "&swap_date=" + encodeURIComponent(swapDate);
+      fetch(url, { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.my_shift) {
+            myShiftLabel.textContent = data.my_shift + (data.swappable ? "" : " (not swappable in this group)");
+          } else {
+            myShiftLabel.textContent = "No published working shift assigned on this date.";
+          }
+          myShiftBox.className = "rounded-md border p-2.5 text-xs " + (
+            data.swappable
+              ? "bg-sky-50 border-sky-200 text-sky-900"
+              : "bg-amber-50 border-amber-200 text-amber-900"
+          );
+          var prev = targetEl.value;
+          targetEl.innerHTML = '<option value="">— Select teammate —</option>';
+          (data.targets || []).forEach(function (t) {
+            var opt = document.createElement("option");
+            opt.value = String(t.id);
+            opt.textContent = t.name + " — " + t.shift + (t.time_label ? " (" + t.time_label + ")" : "");
+            if (String(t.id) === String(prev)) opt.selected = true;
+            targetEl.appendChild(opt);
+          });
+          if (data.targets && data.targets.length > 0) {
+            hintEl.classList.add("hidden");
+          } else {
+            hintEl.classList.remove("hidden");
+          }
+        })
+        .catch(function () {});
+    }
+
+    if (groupEl) groupEl.addEventListener("change", refreshTargets);
+    if (dateEl) dateEl.addEventListener("change", refreshTargets);
+  })();
+</script>

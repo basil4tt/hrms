@@ -28,6 +28,7 @@ from base.cbv import (
     rotating_work_type,
     settings_rotatingwork,
     settings_work_type,
+    shift_group,
     shift_request,
     work_shift_tab,
     work_type_request,
@@ -2063,6 +2064,63 @@ urlpatterns = [
         name="roster-export",
     ),
     # ── End Shift Roster ──────────────────────────────────────────────────
+    # ── Shift Groups & On-Call Shift Swaps (Infra Team) ───────────────────
+    path(
+        "shift-groups/",
+        shift_group.ShiftGroupListView.as_view(),
+        name="shift-group-list",
+    ),
+    path(
+        "shift-groups/create/",
+        shift_group.ShiftGroupFormView.as_view(),
+        name="shift-group-create",
+    ),
+    path(
+        "shift-groups/<int:pk>/",
+        shift_group.ShiftGroupBoardView.as_view(),
+        name="shift-group-detail",
+    ),
+    path(
+        "shift-groups/<int:pk>/edit/",
+        shift_group.ShiftGroupFormView.as_view(),
+        name="shift-group-edit",
+    ),
+    path(
+        "shift-groups/<int:pk>/delete/",
+        shift_group.ShiftGroupDeleteView.as_view(),
+        name="shift-group-delete",
+    ),
+    path(
+        "shift-swaps/",
+        shift_group.ShiftSwapListView.as_view(),
+        name="shift-swap-list",
+    ),
+    path(
+        "shift-swaps/create/",
+        shift_group.ShiftSwapCreateView.as_view(),
+        name="shift-swap-create",
+    ),
+    path(
+        "shift-swaps/targets/",
+        shift_group.ShiftSwapTargetsView.as_view(),
+        name="shift-swap-targets",
+    ),
+    path(
+        "shift-swaps/<int:pk>/",
+        shift_group.ShiftSwapDetailView.as_view(),
+        name="shift-swap-detail",
+    ),
+    path(
+        "shift-swaps/<int:pk>/respond/",
+        shift_group.ShiftSwapRespondView.as_view(),
+        name="shift-swap-respond",
+    ),
+    path(
+        "shift-swaps/<int:pk>/cancel/",
+        shift_group.ShiftSwapCancelView.as_view(),
+        name="shift-swap-cancel",
+    ),
+    # ── End Shift Groups & On-Call Shift Swaps ────────────────────────────
 ]
 
 urlpatterns.append(

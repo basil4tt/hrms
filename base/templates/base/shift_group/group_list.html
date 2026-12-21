@@ -1,0 +1,130 @@
+{% extends "index.html" %}
+{% load i18n %}
+{% block content %}
+{% include "generic/components.html" %}
+
+<div class="oh-wrapper mt-4">
+  <div class="bg-white rounded-md border border-gray-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+        <ion-icon name="people-outline" class="text-primary-600"></ion-icon>
+        {% trans "Shift Groups & On-Call Teams" %}
+      </h1>
+      <p class="text-xs text-gray-500 mt-0.5">
+        {% trans "Special shift-based teams (e.g. Infra Team) with live on-call shift view and same-day shift swaps." %}
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{% url 'shift-swap-list' %}" class="oh-btn oh-btn--secondary oh-btn--small flex items-center gap-1.5">
+        <ion-icon name="swap-horizontal-outline"></ion-icon>
+        <span>{% trans "Shift Swaps" %}</span>
+        {% if pending_count %}
+          <span class="inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5">{{ pending_count }}</span>
+        {% endif %}
+      </a>
+      {% if can_admin %}
+        <button
+          type="button"
+          class="oh-btn oh-btn--primary oh-btn--small flex items-center gap-1.5"
+          data-toggle="oh-modal-toggle"
+          data-target="#genericModal"
+          hx-get="{% url 'shift-group-create' %}"
+          hx-target="#genericModalBody"
+        >
+          <ion-icon name="add-outline"></ion-icon>
+          <span>{% trans "Create Shift Group" %}</span>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not groups %}
+    <div class="bg-white rounded-md border border-gray-200 p-8 text-center">
+      <ion-icon name="calendar-clear-outline" style="font-size: 40px;" class="text-gray-400 mb-2"></ion-icon>
+      <h2 class="text-sm font-semibold text-gray-800">{% trans "No shift groups yet" %}</h2>
+      <p class="text-xs text-gray-500 mt-1">
+        {% if can_admin %}
+          {% trans "Create a group such as 'Infra Team', pick members and swappable shifts (Morning, Evening, Night)." %}
+        {% else %}
+          {% trans "You have not been assigned to any shift group." %}
+        {% endif %}
+      </p>
+    </div>
+  {% else %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {% for g in groups %}
+      <div class="bg-white rounded-md border border-gray-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-gray-900">{{ g.name }}</h2>
+              {% if g.description %}
+                <p class="text-xs text-gray-500 mt-0.5">{{ g.description }}</p>
+              {% endif %}
+            </div>
+            {% if g.pending_swaps %}
+              <span class="rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold px-2 py-0.5 whitespace-nowrap">
+                {{ g.pending_swaps }} {% trans "pending" %}
+              </span>
+            {% endif %}
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 mt-3">
+            {% for sh in g.shift_badges %}
+              <span class="inline-flex items-center rounded px-2 py-0.5 text-[11px] font-medium
+                {% if 'morning' in sh.name|lower %}bg-sky-50 text-sky-800 border border-sky-200
+                {% elif 'evening' in sh.name|lower %}bg-amber-50 text-amber-800 border border-amber-200
+                {% elif 'night' in sh.name|lower %}bg-indigo-50 text-indigo-800 border border-indigo-200
+                {% else %}bg-gray-50 text-gray-700 border border-gray-200{% endif %}">
+                {{ sh.label }}
+              </span>
+            {% empty %}
+              <span class="text-xs text-gray-400">{% trans "No swappable shifts configured" %}</span>
+            {% endfor %}
+          </div>
+
+          <div class="mt-3 text-xs text-gray-600 space-y-1">
+            <div class="flex items-center gap-1.5">
+              <ion-icon name="people-outline"></ion-icon>
+              <span>{{ g.member_count }} {% trans "member(s)" %}</span>
+            </div>
+            {% if g.manager_names %}
+              <div class="flex items-center gap-1.5">
+                <ion-icon name="shield-checkmark-outline"></ion-icon>
+                <span class="truncate" title="{{ g.manager_names }}">{% trans "Managers" %}: {{ g.manager_names }}</span>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-gray-100">
+          <a href="{% url 'shift-group-detail' g.pk %}" class="oh-btn oh-btn--primary oh-btn--small flex-1 justify-center flex items-center gap-1.5">
+            <ion-icon name="pulse-outline"></ion-icon>
+            <span>{% trans "On-Call View" %}</span>
+          </a>
+          {% if can_admin %}
+            <button
+              type="button"
+              class="oh-btn oh-btn--secondary oh-btn--small"
+              title="{% trans 'Edit Group' %}"
+              data-toggle="oh-modal-toggle"
+              data-target="#genericModal"
+              hx-get="{% url 'shift-group-edit' g.pk %}"
+              hx-target="#genericModalBody"
+            >
+              <ion-icon name="create-outline"></ion-icon>
+            </button>
+            <form method="post" action="{% url 'shift-group-delete' g.pk %}" onsubmit="return confirm('{% trans "Archive this shift group?" %}');">
+              {% csrf_token %}
+              <button type="submit" class="oh-btn oh-btn--danger-outline oh-btn--small" title="{% trans 'Archive Group' %}">
+                <ion-icon name="trash-outline"></ion-icon>
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

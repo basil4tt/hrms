@@ -1,0 +1,174 @@
+{% extends "index.html" %}
+{% load i18n %}
+{% block content %}
+{% include "generic/components.html" %}
+
+<div class="oh-wrapper mt-4 pb-8">
+  <div class="bg-white rounded-md border border-gray-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2 text-xs text-gray-500 mb-1">
+        <a href="{% url 'shift-group-list' %}" class="hover:text-primary-600 flex items-center gap-1">
+          <ion-icon name="arrow-back-outline"></ion-icon> {% trans "Shift Groups" %}
+        </a>
+        <span>/</span>
+        <span>{% trans "Shift Swaps" %}</span>
+      </div>
+      <h1 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+        <ion-icon name="swap-horizontal-outline" class="text-primary-600"></ion-icon>
+        {% trans "Shift Swap Requests" %}
+      </h1>
+      <p class="text-xs text-gray-500 mt-0.5">
+        {% trans "Same-day assigned shifts only. Any one approval from the opposite employee or manager completes the swap; HR and Manager(s) are notified automatically." %}
+      </p>
+    </div>
+    {% if member_groups %}
+      <button
+        type="button"
+        class="oh-btn oh-btn--primary oh-btn--small flex items-center gap-1.5"
+        data-toggle="oh-modal-toggle"
+        data-target="#genericModal"
+        hx-get="{% url 'shift-swap-create' %}?group={{ member_groups.0.pk }}"
+        hx-target="#genericModalBody"
+      >
+        <ion-icon name="add-outline"></ion-icon>
+        <span>{% trans "Request Swap" %}</span>
+      </button>
+    {% endif %}
+  </div>
+
+  <!-- Tabs + Status filter -->
+  <div class="bg-white rounded-md border border-gray-200 p-3 mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <a href="?tab=incoming{% if status_filter %}&status={{ status_filter }}{% endif %}"
+         class="px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 border {% if tab == 'incoming' %}bg-primary-600 text-white border-primary-600{% else %}bg-white text-gray-700 border-gray-200 hover:bg-gray-50{% endif %}">
+        <span>{% trans "Incoming" %}</span>
+        {% if incoming_pending_count %}
+          <span class="rounded-full px-1.5 text-[10px] font-bold {% if tab == 'incoming' %}bg-white text-primary-700{% else %}bg-amber-500 text-white{% endif %}">{{ incoming_pending_count }}</span>
+        {% endif %}
+      </a>
+      <a href="?tab=my{% if status_filter %}&status={{ status_filter }}{% endif %}"
+         class="px-3 py-1.5 rounded text-xs font-semibold border {% if tab == 'my' %}bg-primary-600 text-white border-primary-600{% else %}bg-white text-gray-700 border-gray-200 hover:bg-gray-50{% endif %}">
+        {% trans "My Requests" %}
+      </a>
+      {% if can_manage %}
+        <a href="?tab=approvals{% if status_filter %}&status={{ status_filter }}{% endif %}"
+           class="px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 border {% if tab == 'approvals' %}bg-primary-600 text-white border-primary-600{% else %}bg-white text-gray-700 border-gray-200 hover:bg-gray-50{% endif %}">
+          <span>{% trans "Manager / HR View" %}</span>
+          {% if approvals_pending_count %}
+            <span class="rounded-full px-1.5 text-[10px] font-bold {% if tab == 'approvals' %}bg-white text-primary-700{% else %}bg-amber-500 text-white{% endif %}">{{ approvals_pending_count }}</span>
+          {% endif %}
+        </a>
+      {% endif %}
+    </div>
+
+    <form method="get" class="flex items-center gap-2">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <select name="status" class="oh-select" style="height:34px;min-width:140px;" onchange="this.form.submit()">
+        <option value="">{% trans "All Statuses" %}</option>
+        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>{% trans "Pending" %}</option>
+        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>{% trans "Approved" %}</option>
+        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>{% trans "Rejected" %}</option>
+        <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>{% trans "Cancelled" %}</option>
+      </select>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="bg-white rounded-md border border-gray-200 overflow-x-auto">
+    {% if not swaps %}
+      <div class="p-8 text-center text-xs text-gray-500">
+        {% trans "No shift swap requests found." %}
+      </div>
+    {% else %}
+      <table class="w-full border-collapse text-xs">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-200 text-left text-gray-600">
+            <th class="px-3 py-2.5 font-semibold">#</th>
+            <th class="px-3 py-2.5 font-semibold">{% trans "Group" %}</th>
+            <th class="px-3 py-2.5 font-semibold">{% trans "Date" %}</th>
+            <th class="px-3 py-2.5 font-semibold">{% trans "Requester" %}</th>
+            <th class="px-3 py-2.5 font-semibold">{% trans "Opposite Employee" %}</th>
+            <th class="px-3 py-2.5 font-semibold">{% trans "Status" %}</th>
+            <th class="px-3 py-2.5 font-semibold text-right">{% trans "Actions" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in swaps %}
+            <tr class="border-b border-gray-100 hover:bg-gray-50/70">
+              <td class="px-3 py-2.5 font-semibold text-gray-500">#{{ s.pk }}</td>
+              <td class="px-3 py-2.5">
+                <a href="{% url 'shift-group-detail' s.group_id %}" class="font-semibold text-primary-700 hover:underline">{{ s.group.name }}</a>
+              </td>
+              <td class="px-3 py-2.5 font-medium whitespace-nowrap">{{ s.swap_date|date:"D, d M Y" }}</td>
+              <td class="px-3 py-2.5">
+                <div class="font-semibold text-gray-900">{{ s.requester }}</div>
+                <div class="text-[11px] text-gray-500">{{ s.requester_shift_label }}</div>
+              </td>
+              <td class="px-3 py-2.5">
+                <div class="font-semibold text-gray-900">{{ s.target_employee }}</div>
+                <div class="text-[11px] text-gray-500">{{ s.target_shift_label }}</div>
+              </td>
+              <td class="px-3 py-2.5">
+                {% if s.status == "pending" %}
+                  <span class="rounded-full bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold">{% trans "Pending" %}</span>
+                {% elif s.status == "approved" %}
+                  <span class="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold">{% trans "Approved" %}</span>
+                {% elif s.status == "rejected" %}
+                  <span class="rounded-full bg-red-100 text-red-800 border border-red-200 px-2 py-0.5 text-[11px] font-semibold">{% trans "Rejected" %}</span>
+                {% else %}
+                  <span class="rounded-full bg-gray-100 text-gray-600 border border-gray-200 px-2 py-0.5 text-[11px] font-semibold">{% trans "Cancelled" %}</span>
+                {% endif %}
+                {% if s.responded_by and s.status != "pending" %}
+                  <div class="text-[10px] text-gray-500 mt-0.5">{{ s.responded_by }}</div>
+                {% endif %}
+              </td>
+              <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    class="oh-btn oh-btn--secondary oh-btn--small"
+                    data-toggle="oh-modal-toggle"
+                    data-target="#genericModal"
+                    hx-get="{% url 'shift-swap-detail' s.pk %}"
+                    hx-target="#genericModalBody"
+                  >{% trans "View" %}</button>
+                  {% if s.can_respond %}
+                    <form method="post" action="{% url 'shift-swap-respond' s.pk %}" class="inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="approve">
+                      <button type="submit" class="oh-btn oh-btn--primary oh-btn--small">{% trans "Approve" %}</button>
+                    </form>
+                    <form method="post" action="{% url 'shift-swap-respond' s.pk %}" class="inline" onsubmit="return confirm('{% trans "Reject this shift swap request?" %}');">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="reject">
+                      <button type="submit" class="oh-btn oh-btn--danger-outline oh-btn--small">{% trans "Reject" %}</button>
+                    </form>
+                  {% endif %}
+                  {% if s.can_cancel %}
+                    <form method="post" action="{% url 'shift-swap-cancel' s.pk %}" class="inline" onsubmit="return confirm('{% trans "Cancel this swap request?" %}');">
+                      {% csrf_token %}
+                      <button type="submit" class="oh-btn oh-btn--secondary oh-btn--small">{% trans "Cancel" %}</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+</div>
+
+{% if open_swap_id %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    htmx.ajax("GET", "{% url 'shift-swap-detail' open_swap_id %}", {
+      target: "#genericModalBody",
+      swap: "innerHTML",
+    });
+    $("#genericModal").addClass("oh-modal--show");
+  });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,357 @@
+{% extends "index.html" %}
+{% load i18n %}
+{% block content %}
+{% include "generic/components.html" %}
+
+<style>
+  .sg-badge-morning { background:#e0f2fe; color:#075985; border:1px solid #bae6fd; }
+  .sg-badge-evening { background:#fef3c7; color:#92400e; border:1px solid #fde68a; }
+  .sg-badge-night   { background:#e0e7ff; color:#312e81; border:1px solid #c7d2fe; }
+  .sg-badge-default { background:#f3f4f6; color:#374151; border:1px solid #e5e7eb; }
+  .sg-badge-off     { background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; }
+  .sg-card-active   { border-color:#16a34a !important; box-shadow:0 0 0 2px rgba(22,163,74,.12); }
+  .sg-today-col     { background:#f0f9ff; }
+</style>
+
+<div class="oh-wrapper mt-4 pb-8">
+  <!-- Header -->
+  <div class="bg-white rounded-md border border-gray-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2 text-xs text-gray-500 mb-1">
+        <a href="{% url 'shift-group-list' %}" class="hover:text-primary-600 flex items-center gap-1">
+          <ion-icon name="arrow-back-outline"></ion-icon> {% trans "Shift Groups" %}
+        </a>
+        <span>/</span>
+        <span>{{ group.name }}</span>
+      </div>
+      <h1 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+        <ion-icon name="pulse-outline" class="text-emerald-600"></ion-icon>
+        {{ group.name }} — {% trans "On-Call Support View" %}
+      </h1>
+      <p class="text-xs text-gray-500 mt-0.5">
+        {% trans "Current time" %}: <span class="font-semibold text-gray-700">{{ now|date:"D, d M Y • h:i A" }}</span>
+        ({% trans "same-day swaps only • any one approval from opposite employee or manager" %})
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      {% if is_viewer_member %}
+        <button
+          type="button"
+          class="oh-btn oh-btn--primary oh-btn--small flex items-center gap-1.5"
+          data-toggle="oh-modal-toggle"
+          data-target="#genericModal"
+          hx-get="{% url 'shift-swap-create' %}?group={{ group.pk }}&date={{ today|date:'Y-m-d' }}"
+          hx-target="#genericModalBody"
+        >
+          <ion-icon name="swap-horizontal-outline"></ion-icon>
+          <span>{% trans "Request Swap" %}</span>
+        </button>
+      {% endif %}
+      <a href="{% url 'shift-swap-list' %}" class="oh-btn oh-btn--secondary oh-btn--small flex items-center gap-1.5">
+        <ion-icon name="git-compare-outline"></ion-icon>
+        <span>{% trans "Swap Requests" %}</span>
+        {% if pending_swaps %}
+          <span class="rounded-full bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5">{{ pending_swaps|length }}</span>
+        {% endif %}
+      </a>
+      {% if can_admin %}
+        <button
+          type="button"
+          class="oh-btn oh-btn--secondary oh-btn--small flex items-center gap-1"
+          data-toggle="oh-modal-toggle"
+          data-target="#genericModal"
+          hx-get="{% url 'shift-group-edit' group.pk %}"
+          hx-target="#genericModalBody"
+        >
+          <ion-icon name="settings-outline"></ion-icon>
+          <span>{% trans "Edit Group" %}</span>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Live "On Shift Now" Cards -->
+  <div class="mb-4">
+    <div class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2 flex items-center gap-1.5">
+      <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+      {% trans "Live Coverage Right Now" %}
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {% for card in live_cards %}
+      <div class="bg-white rounded-md border border-gray-200 p-3.5 {% if card.is_active_now %}sg-card-active{% endif %}">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-flex items-center rounded px-2 py-0.5 text-xs font-bold sg-badge-{{ card.tone }}">
+              {{ card.shift.employee_shift }}
+            </span>
+            <div class="text-xs font-semibold text-gray-700 mt-1 flex items-center gap-1">
+              <ion-icon name="time-outline"></ion-icon>
+              <span>{{ card.time_label|default:"—" }}</span>
+            </div>
+            {% if card.from_yesterday %}
+              <div class="text-[10px] text-indigo-700 mt-0.5">{% trans "Started" %} {{ card.card_date|date:"D, d M" }} ({% trans "overnight" %})</div>
+            {% endif %}
+          </div>
+          {% if card.is_active_now %}
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+              {% trans "On Duty Now" %}
+            </span>
+          {% else %}
+            <span class="rounded-full bg-gray-100 text-gray-500 px-2 py-0.5 text-[10px] font-semibold uppercase">
+              {% trans "Scheduled" %}
+            </span>
+          {% endif %}
+        </div>
+
+        <div class="mt-3 space-y-2 border-t border-gray-100 pt-2.5">
+          {% for item in card.on_duty %}
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-gray-900 flex items-center gap-1">
+                  <span class="truncate">{{ item.employee }}</span>
+                  {% if item.is_you %}
+                    <span class="rounded bg-primary-100 text-primary-700 px-1 text-[10px] font-bold">{% trans "You" %}</span>
+                  {% endif %}
+                  {% if item.has_pending_swap %}
+                    <span class="rounded bg-amber-100 text-amber-800 px-1 text-[10px] font-semibold">{% trans "Swap Pending" %}</span>
+                  {% endif %}
+                </div>
+                {% if item.phone or item.email %}
+                  <div class="text-[11px] text-gray-500 truncate">
+                    {% if item.phone %}{{ item.phone }}{% endif %}{% if item.phone and item.email %} • {% endif %}{% if item.email %}{{ item.email }}{% endif %}
+                  </div>
+                {% endif %}
+              </div>
+              {% if item.can_swap %}
+                <button
+                  type="button"
+                  class="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary-50 text-primary-700 border border-primary-200 hover:bg-primary-600 hover:text-white transition whitespace-nowrap"
+                  data-toggle="oh-modal-toggle"
+                  data-target="#genericModal"
+                  hx-get="{{ item.swap_url }}"
+                  hx-target="#genericModalBody"
+                >
+                  {% trans "Swap" %}
+                </button>
+              {% endif %}
+            </div>
+          {% empty %}
+            <div class="text-xs text-gray-400 italic">{% trans "No one assigned on published roster" %}</div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Pending Swap Banner (if any) -->
+  {% if pending_swaps %}
+    <div class="bg-amber-50 rounded-md border border-amber-200 p-3 mb-4">
+      <div class="text-xs font-bold text-amber-900 mb-2 flex items-center gap-1.5">
+        <ion-icon name="notifications-outline"></ion-icon>
+        {% trans "Pending Swap Requests in" %} {{ group.name }}
+      </div>
+      <div class="space-y-1.5">
+        {% for s in pending_swaps %}
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded border border-amber-200 px-3 py-2 text-xs">
+            <div>
+              <span class="font-semibold">{{ s.requester }}</span>
+              <span class="text-gray-500">({{ s.requester_shift_label }})</span>
+              <span class="mx-1 font-bold text-primary-600">↔</span>
+              <span class="font-semibold">{{ s.target_employee }}</span>
+              <span class="text-gray-500">({{ s.target_shift_label }})</span>
+              <span class="ml-2 text-gray-600 font-medium">• {{ s.swap_date|date:"D, d M Y" }}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                class="oh-btn oh-btn--secondary oh-btn--small"
+                data-toggle="oh-modal-toggle"
+                data-target="#genericModal"
+                hx-get="{% url 'shift-swap-detail' s.pk %}"
+                hx-target="#genericModalBody"
+              >{% trans "Details" %}</button>
+              {% if s.can_respond %}
+                <form method="post" action="{% url 'shift-swap-respond' s.pk %}" class="inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="approve">
+                  <button type="submit" class="oh-btn oh-btn--primary oh-btn--small">{% trans "Approve" %}</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Toolbar: View Buttons + Date Navigation -->
+  <div class="bg-white rounded-md border border-gray-200 p-3 mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="inline-flex rounded-md border border-gray-200 bg-gray-50 p-0.5">
+      <a
+        href="?view=shift&from_date={{ from_date|date:'Y-m-d' }}&to_date={{ to_date|date:'Y-m-d' }}"
+        class="px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 {% if view_mode == 'shift' %}bg-white text-primary-700 shadow-sm{% else %}text-gray-600 hover:text-gray-900{% endif %}"
+      >
+        <ion-icon name="layers-outline"></ion-icon>
+        {% trans "By Shift" %}
+      </a>
+      <a
+        href="?view=employee&from_date={{ from_date|date:'Y-m-d' }}&to_date={{ to_date|date:'Y-m-d' }}"
+        class="px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 {% if view_mode == 'employee' %}bg-white text-primary-700 shadow-sm{% else %}text-gray-600 hover:text-gray-900{% endif %}"
+      >
+        <ion-icon name="people-outline"></ion-icon>
+        {% trans "By Employee" %}
+      </a>
+    </div>
+
+    <form method="get" class="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="view" value="{{ view_mode }}">
+      <a href="?view={{ view_mode }}&from_date={{ prev_from }}&to_date={{ prev_to }}" class="oh-btn oh-btn--secondary oh-btn--small" title="{% trans 'Previous Week' %}">
+        <ion-icon name="chevron-back-outline"></ion-icon>
+      </a>
+      <input type="date" name="from_date" value="{{ from_date|date:'Y-m-d' }}" class="oh-input" style="width:145px;height:34px;">
+      <span class="text-xs text-gray-500">–</span>
+      <input type="date" name="to_date" value="{{ to_date|date:'Y-m-d' }}" class="oh-input" style="width:145px;height:34px;">
+      <button type="submit" class="oh-btn oh-btn--secondary oh-btn--small">{% trans "Apply" %}</button>
+      <a href="?view={{ view_mode }}&from_date={{ next_from }}&to_date={{ next_to }}" class="oh-btn oh-btn--secondary oh-btn--small" title="{% trans 'Next Week' %}">
+        <ion-icon name="chevron-forward-outline"></ion-icon>
+      </a>
+    </form>
+  </div>
+
+  <!-- Schedule Board -->
+  <div class="bg-white rounded-md border border-gray-200 overflow-x-auto">
+    {% if view_mode == "shift" %}
+      <table class="w-full border-collapse text-xs">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-200">
+            <th class="text-left px-3 py-2.5 font-bold text-gray-700 sticky left-0 bg-gray-50 border-r border-gray-200" style="min-width:190px;">
+              {% trans "Shift Slot" %}
+            </th>
+            {% for d in date_range %}
+              <th class="text-center px-2 py-2.5 font-semibold border-r border-gray-100 {% if d == today %}sg-today-col text-primary-800{% else %}text-gray-700{% endif %}" style="min-width:155px;">
+                <div>{{ d|date:"D" }}</div>
+                <div class="text-[11px] font-bold">{{ d|date:"d M" }}</div>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in by_shift_rows %}
+            <tr class="border-b border-gray-100">
+              <td class="px-3 py-2.5 sticky left-0 bg-white border-r border-gray-200 align-top">
+                <span class="inline-flex items-center rounded px-2 py-0.5 font-bold sg-badge-{{ row.tone }}">
+                  {{ row.label }}
+                </span>
+                {% if row.time_label %}
+                  <div class="text-[11px] text-gray-600 mt-1 flex items-center gap-1">
+                    <ion-icon name="time-outline"></ion-icon>
+                    <span>{{ row.time_label }}</span>
+                  </div>
+                {% endif %}
+                {% if row.kind == "shift" and not row.swappable %}
+                  <div class="text-[10px] text-gray-400 mt-0.5">{% trans "Not swappable" %}</div>
+                {% endif %}
+              </td>
+              {% for cell in row.cells %}
+                <td class="px-2 py-2 align-top border-r border-gray-100 {% if cell.is_today %}sg-today-col{% endif %}">
+                  {% for p in cell.people %}
+                    <div class="flex items-center justify-between gap-1 rounded px-2 py-1 mb-1 bg-gray-50 border border-gray-200">
+                      <span class="font-medium text-gray-800 truncate">
+                        {{ p.employee }}
+                        {% if p.is_you %}<span class="text-[10px] font-bold text-primary-700">({% trans "You" %})</span>{% endif %}
+                      </span>
+                      {% if p.has_pending_swap %}
+                        <span class="text-[9px] font-bold text-amber-700 bg-amber-100 rounded px-1">{% trans "Pending" %}</span>
+                      {% elif p.can_swap %}
+                        <button
+                          type="button"
+                          class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary-50 text-primary-700 border border-primary-200 hover:bg-primary-600 hover:text-white transition"
+                          data-toggle="oh-modal-toggle"
+                          data-target="#genericModal"
+                          hx-get="{{ p.swap_url }}"
+                          hx-target="#genericModalBody"
+                        >{% trans "Swap" %}</button>
+                      {% endif %}
+                    </div>
+                  {% empty %}
+                    <div class="text-center text-gray-300 py-1">—</div>
+                  {% endfor %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <table class="w-full border-collapse text-xs">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-200">
+            <th class="text-left px-3 py-2.5 font-bold text-gray-700 sticky left-0 bg-gray-50 border-r border-gray-200" style="min-width:210px;">
+              {% trans "Employee" %}
+            </th>
+            {% for d in date_range %}
+              <th class="text-center px-2 py-2.5 font-semibold border-r border-gray-100 {% if d == today %}sg-today-col text-primary-800{% else %}text-gray-700{% endif %}" style="min-width:140px;">
+                <div>{{ d|date:"D" }}</div>
+                <div class="text-[11px] font-bold">{{ d|date:"d M" }}</div>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in by_employee_rows %}
+            <tr class="border-b border-gray-100 {% if row.is_you %}bg-sky-50/40{% endif %}">
+              <td class="px-3 py-2.5 sticky left-0 {% if row.is_you %}bg-sky-50{% else %}bg-white{% endif %} border-r border-gray-200">
+                <div class="font-semibold text-gray-900 flex items-center gap-1">
+                  <span>{{ row.employee }}</span>
+                  {% if row.is_you %}
+                    <span class="rounded bg-primary-100 text-primary-700 px-1 text-[10px] font-bold">{% trans "You" %}</span>
+                  {% endif %}
+                </div>
+                {% if row.department %}
+                  <div class="text-[10px] text-gray-500">{{ row.department }}</div>
+                {% endif %}
+              </td>
+              {% for cell in row.cells %}
+                <td class="px-2 py-2 text-center align-top border-r border-gray-100 {% if cell.is_today %}sg-today-col{% endif %}">
+                  {% if cell.status == "unassigned" %}
+                    <span class="text-gray-300">—</span>
+                  {% elif cell.status == "off" %}
+                    <span class="inline-block rounded px-2 py-0.5 text-[10px] font-bold sg-badge-off">{% trans "OFF" %}</span>
+                  {% else %}
+                    <div class="flex flex-col items-center gap-1">
+                      <span class="inline-block rounded px-2 py-0.5 text-[11px] font-bold sg-badge-{{ cell.tone }}">{{ cell.label }}</span>
+                      {% if cell.time_label %}
+                        <span class="text-[10px] text-gray-600 whitespace-nowrap">{{ cell.time_label }}</span>
+                      {% endif %}
+                      {% if cell.has_pending_swap %}
+                        <span class="rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[9px] font-bold">{% trans "Swap Pending" %}</span>
+                      {% elif cell.can_swap %}
+                        <button
+                          type="button"
+                          class="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary-50 text-primary-700 border border-primary-200 hover:bg-primary-600 hover:text-white transition"
+                          data-toggle="oh-modal-toggle"
+                          data-target="#genericModal"
+                          hx-get="{{ cell.swap_url }}"
+                          hx-target="#genericModalBody"
+                        >{% trans "Swap" %}</button>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="20" class="text-center py-6 text-gray-500">
+                {% trans "No employees added to this shift group yet." %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

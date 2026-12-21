@@ -1497,6 +1497,186 @@ class RosterPublishLog(models.Model):
         return f"{self.department} — {self.from_date} to {self.to_date}"
 
 
+class ShiftGroup(HorillaModel):
+    """
+    Admin-managed team/group (e.g. Infra Team) whose members can view each
+    other's assigned shifts on an on-call board and swap shifts same-day.
+    """
+
+    name = models.CharField(max_length=120, verbose_name=_("Group Name"))
+    description = models.TextField(blank=True, verbose_name=_("Description"))
+    company_id = models.ForeignKey(
+        "base.Company",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="shift_groups",
+        verbose_name=_("Company"),
+    )
+    members = models.ManyToManyField(
+        "employee.Employee",
+        blank=True,
+        related_name="shift_groups",
+        verbose_name=_("Members"),
+    )
+    managers = models.ManyToManyField(
+        "employee.Employee",
+        blank=True,
+        related_name="managed_shift_groups",
+        verbose_name=_("Group Managers"),
+    )
+    allowed_shifts = models.ManyToManyField(
+        "base.EmployeeShift",
+        blank=True,
+        related_name="swap_enabled_groups",
+        verbose_name=_("Swappable Shifts"),
+        help_text=_("Only these assigned shifts can be swapped (e.g. Morning, Evening, Night)."),
+    )
+    history = HorillaAuditLog(
+        related_name="history_set",
+        bases=[
+            HorillaAuditInfo,
+        ],
+    )
+    objects = HorillaCompanyManager("company_id")
+
+    class Meta:
+        verbose_name = _("Shift Group")
+        verbose_name_plural = _("Shift Groups")
+        ordering = ["name"]
+        unique_together = [("name", "company_id")]
+
+    def clean(self):
+        super().clean()
+        qs = ShiftGroup._base_manager.filter(
+            name__iexact=self.name.strip(),
+            company_id=self.company_id,
+        )
+        if self.pk:
+            qs = qs.exclude(pk=self.pk)
+        if qs.exists():
+            raise ValidationError(
+                {"name": _("A shift group with this name already exists.")}
+            )
+
+    def __str__(self):
+        return self.name
+
+
+class ShiftSwapRequest(HorillaModel):
+    """
+    Same-day shift swap request between two members of the same ShiftGroup.
+    Can be approved or rejected by either the opposite employee (target) or
+    an eligible manager (single approval completes the swap atomically).
+    """
+
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_CANCELLED = "cancelled"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, _("Pending")),
+        (STATUS_APPROVED, _("Approved")),
+        (STATUS_REJECTED, _("Rejected")),
+        (STATUS_CANCELLED, _("Cancelled")),
+    ]
+
+    ROLE_PEER = "peer"
+    ROLE_MANAGER = "manager"
+    ROLE_HR_ADMIN = "hr_admin"
+    ROLE_CHOICES = [
+        (ROLE_PEER, _("Opposite Employee")),
+        (ROLE_MANAGER, _("Manager")),
+        (ROLE_HR_ADMIN, _("HR / Admin")),
+    ]
+
+    group = models.ForeignKey(
+        ShiftGroup,
+        on_delete=models.PROTECT,
+        related_name="swap_requests",
+        verbose_name=_("Shift Group"),
+    )
+    requester = models.ForeignKey(
+        "employee.Employee",
+        on_delete=models.PROTECT,
+        related_name="shift_swaps_sent",
+        verbose_name=_("Requester"),
+    )
+    target_employee = models.ForeignKey(
+        "employee.Employee",
+        on_delete=models.PROTECT,
+        related_name="shift_swaps_received",
+        verbose_name=_("Swap With"),
+    )
+    swap_date = models.DateField(verbose_name=_("Swap Date"))
+    requester_shift = models.ForeignKey(
+        "base.EmployeeShift",
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name=_("Requester Shift"),
+    )
+    target_shift = models.ForeignKey(
+        "base.EmployeeShift",
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name=_("Target Shift"),
+    )
+    reason = models.TextField(blank=True, verbose_name=_("Reason"))
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING,
+        db_index=True,
+        verbose_name=_("Status"),
+    )
+    responded_by = models.ForeignKey(
+        "employee.Employee",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="shift_swaps_responded",
+        verbose_name=_("Responded By"),
+    )
+    responded_role = models.CharField(
+        max_length=20,
+        choices=ROLE_CHOICES,
+        blank=True,
+        verbose_name=_("Responded Role"),
+    )
+    responded_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Responded At"),
+    )
+    decision_note = models.TextField(blank=True, verbose_name=_("Decision Note"))
+    applied_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Applied At"),
+    )
+    history = HorillaAuditLog(
+        related_name="history_set",
+        bases=[
+            HorillaAuditInfo,
+        ],
+    )
+    objects = HorillaCompanyManager("group__company_id")
+
+    class Meta:
+        verbose_name = _("Shift Swap Request")
+        verbose_name_plural = _("Shift Swap Requests")
+        ordering = ["-created_at", "-id"]
+        permissions = (
+            ("approve_shiftswaprequest", "Approve Shift Swap Request"),
+        )
+
+    def __str__(self):
+        return (
+            f"Swap #{self.pk or '-'}: {self.requester} ({self.requester_shift}) "
+            f"↔ {self.target_employee} ({self.target_shift}) on {self.swap_date}"
+        )
+
+
 class BaserequestFile(models.Model):
     file = models.FileField(upload_to=upload_path)
     objects = models.Manager()

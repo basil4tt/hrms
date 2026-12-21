@@ -34,8 +34,10 @@ from base.models import (
     RotatingShiftAssign,
     RotatingWorkType,
     RotatingWorkTypeAssign,
+    ShiftGroup,
     ShiftRequest,
     ShiftRequestComment,
+    ShiftSwapRequest,
     Tags,
     WorkType,
     WorkTypeRequest,
@@ -58,6 +60,8 @@ admin.site.register(RotatingWorkType)
 admin.site.register(RotatingWorkTypeAssign)
 admin.site.register(RotatingShift)
 admin.site.register(RotatingShiftAssign)
+admin.site.register(ShiftGroup)
+admin.site.register(ShiftSwapRequest)
 admin.site.register(ShiftRequest)
 admin.site.register(WorkTypeRequest)
 admin.site.register(Tags)

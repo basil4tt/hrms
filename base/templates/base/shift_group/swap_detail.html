@@ -1,0 +1,101 @@
+{% load i18n %}
+
+<div class="oh-modal__dialog-header">
+  <span class="oh-modal__dialog-title">
+    {% trans "Shift Swap" %} #{{ swap.pk }} — {{ swap.group.name }}
+  </span>
+  <button class="oh-modal__close" aria-label="Close">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+</div>
+
+<div class="oh-modal__dialog-body text-xs space-y-4">
+  <div class="flex items-center justify-between">
+    <div class="font-semibold text-gray-700 flex items-center gap-1.5">
+      <ion-icon name="calendar-outline"></ion-icon>
+      <span>{{ swap.swap_date|date:"l, d M Y" }}</span>
+    </div>
+    {% if swap.status == "pending" %}
+      <span class="rounded-full bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-0.5 font-bold">{% trans "Pending" %}</span>
+    {% elif swap.status == "approved" %}
+      <span class="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 font-bold">{% trans "Approved" %}</span>
+    {% elif swap.status == "rejected" %}
+      <span class="rounded-full bg-red-100 text-red-800 border border-red-200 px-2.5 py-0.5 font-bold">{% trans "Rejected" %}</span>
+    {% else %}
+      <span class="rounded-full bg-gray-100 text-gray-600 border border-gray-200 px-2.5 py-0.5 font-bold">{% trans "Cancelled" %}</span>
+    {% endif %}
+  </div>
+
+  <!-- Exchange preview -->
+  <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-2 items-center bg-gray-50 rounded-md border border-gray-200 p-3">
+    <div class="bg-white rounded border border-gray-200 p-2.5">
+      <div class="text-[10px] uppercase text-gray-400 font-semibold">{% trans "Requester" %}</div>
+      <div class="font-bold text-gray-900 mt-0.5">{{ swap.requester }}</div>
+      <div class="text-gray-600 mt-1">{% trans "From" %}: <span class="font-semibold">{{ swap.requester_shift_label }}</span></div>
+      <div class="text-emerald-700 mt-0.5">{% trans "Gets" %}: <span class="font-semibold">{{ swap.target_shift_label }}</span></div>
+    </div>
+    <div class="text-center font-bold text-primary-600 text-base">↔</div>
+    <div class="bg-white rounded border border-gray-200 p-2.5">
+      <div class="text-[10px] uppercase text-gray-400 font-semibold">{% trans "Opposite Employee" %}</div>
+      <div class="font-bold text-gray-900 mt-0.5">{{ swap.target_employee }}</div>
+      <div class="text-gray-600 mt-1">{% trans "From" %}: <span class="font-semibold">{{ swap.target_shift_label }}</span></div>
+      <div class="text-emerald-700 mt-0.5">{% trans "Gets" %}: <span class="font-semibold">{{ swap.requester_shift_label }}</span></div>
+    </div>
+  </div>
+
+  {% if swap.reason %}
+    <div>
+      <div class="text-[10px] uppercase text-gray-500 font-semibold mb-1">{% trans "Reason" %}</div>
+      <div class="bg-white rounded border border-gray-200 p-2.5 text-gray-800">{{ swap.reason }}</div>
+    </div>
+  {% endif %}
+
+  {% if swap.status != "pending" %}
+    <div class="bg-gray-50 rounded border border-gray-200 p-2.5 space-y-1">
+      <div>
+        <span class="font-semibold">{% trans "Decision" %}:</span>
+        {{ swap.get_status_display }}
+        {% if swap.responded_by %}
+          {% trans "by" %} <span class="font-semibold">{{ swap.responded_by }}</span>
+          {% if swap.responded_role %}({{ swap.get_responded_role_display }}){% endif %}
+        {% endif %}
+        {% if swap.responded_at %}
+          • {{ swap.responded_at|date:"d M Y, h:i A" }}
+        {% endif %}
+      </div>
+      {% if swap.decision_note %}
+        <div class="text-gray-600"><span class="font-semibold">{% trans "Note" %}:</span> {{ swap.decision_note }}</div>
+      {% endif %}
+      {% if swap.applied_at %}
+        <div class="text-emerald-700 font-semibold">
+          {% trans "Applied to Roster at" %} {{ swap.applied_at|date:"d M Y, h:i A" }}
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if swap.can_respond %}
+    <form method="post" action="{% url 'shift-swap-respond' swap.pk %}" class="border-t border-gray-200 pt-3 space-y-2.5">
+      {% csrf_token %}
+      <div>
+        <label class="oh-label">{% trans "Note (optional)" %}</label>
+        <textarea name="decision_note" rows="2" class="oh-input w-full" placeholder="{% trans 'Add a note for the team/HR...' %}"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="submit" name="action" value="reject" class="oh-btn oh-btn--danger-outline oh-btn--small">
+          {% trans "Reject" %}
+        </button>
+        <button type="submit" name="action" value="approve" class="oh-btn oh-btn--primary oh-btn--small">
+          {% trans "Approve & Swap Roster" %}
+        </button>
+      </div>
+    </form>
+  {% elif swap.can_cancel %}
+    <div class="flex justify-end border-t border-gray-200 pt-3">
+      <form method="post" action="{% url 'shift-swap-cancel' swap.pk %}" onsubmit="return confirm('{% trans "Cancel this swap request?" %}');">
+        {% csrf_token %}
+        <button type="submit" class="oh-btn oh-btn--secondary oh-btn--small">{% trans "Cancel Request" %}</button>
+      </form>
+    </div>
+  {% endif %}
+</div>
